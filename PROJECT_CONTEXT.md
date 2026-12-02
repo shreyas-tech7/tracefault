@@ -9,7 +9,7 @@ static HTML report. `tracefault scan` exits 1 on a finding, so it works in CI.
 
 ## Status
 
-v0.1.0-rc1 release candidate on branch `claude/project-thread-n3u3hh`. See PROGRESS.md.
+Maintain. Finished portfolio piece. v0.1.0-rc1 is merged to `main`, the repo is public and CI is green. See PROGRESS.md.
 
 ## Stack
 
@@ -55,3 +55,9 @@ superpowers TDD, systematic-debugging, verification-before-completion, requestin
 ## Do not read
 
 `.venv/`, `docs/build/BUILD_PROMPT.md` (unless you need the brief), `results/*.json` in full.
+
+## Next work
+
+- Tag v0.1.0-rc1 and publish to PyPI if wanted (owner steps in docs/HUMAN_STEPS.md).
+- Try `tracefault scan` on real agent traces and add any new failure type as its own detector.
+- Keep `results/` and the README in sync with `tracefault readme` after any detector change.
