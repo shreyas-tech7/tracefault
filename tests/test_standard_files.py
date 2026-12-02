@@ -3,7 +3,15 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-STANDARD = ["AGENTS.md", "CLAUDE.md", "README.md", "RUNBOOK.md", ".env.example", ".gitignore", ".gitattributes"]
+STANDARD = [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md",
+    "RUNBOOK.md",
+    ".env.example",
+    ".gitignore",
+    ".gitattributes",
+]
 
 
 def test_standard_files_exist():
