@@ -20,11 +20,12 @@ GEN = re.compile(r"<!-- gen:(\w+) -->.*?<!-- /gen:\1 -->", re.S)
 SECTIONS = [
     "## The problem",
     "## How it works",
-    "## Results",
+    "## Results on real traces",
+    "## Scripted harness checks",
+    "## Before and after",
     "## Cost per task",
     "## Run it in 10 minutes",
     "## Limits",
-    "## Glossary",
     "## Related work",
     "## How this was built",
 ]

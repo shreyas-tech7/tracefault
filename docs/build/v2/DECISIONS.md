@@ -18,3 +18,11 @@ The upload rule says no person's name goes into any file. v1 left a first name i
 ## gitleaks version and false positives
 
 The sandbox could only fetch gitleaks 8.18.4, which has `detect` and `protect --staged` but no `git` subcommand. The pre-commit scan uses `gitleaks protect --staged --redact --verbose`. The first commit of this stage ran before I noticed the subcommand error, so I scanned the whole history right after: 317 hits, all rule `generic-api-key`, all on the word `tokens` in `public.py` (a token-count attribute) or in a `mutants/` copy that commit 1d60cde added by mistake and a later commit removed. No secret was found. `.gitleaks.toml` allowlists those two paths only. The history keeps the mutants copy because history is never rewritten here.
+
+## README layout test updated
+
+`tests/test_repo.py::test_readme_parts_in_order` pins the order of README sections. v0.2 puts real-model results first, renames the scripted section, adds "Before and after" and moves the glossary to docs/GLOSSARY.md. The list of sections in the test changed to match. The rule that no number appears in README prose outside generated blocks is unchanged and still passes.
+
+## Lab repos not linked individually
+
+The sandbox proxy returns 403 for any repo other than this one, so I could not confirm that agentbook and calibra-eval exist at the expected URLs. The README names them in plain text and links only the owner profile. The owner can turn them into links after a look.
