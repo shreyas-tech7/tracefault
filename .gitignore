@@ -16,3 +16,4 @@ mutants/
 .hypothesis/
 .coverage
 .mypy_cache/
+_site/

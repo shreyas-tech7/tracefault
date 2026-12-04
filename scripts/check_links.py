@@ -22,6 +22,11 @@ SKIP_DIRS = {
     "graphify-out",
     ".pytest_cache",
     ".ruff_cache",
+    ".mypy_cache",
+    ".hypothesis",
+    "_site",
+    "dist",
+    "mutants",
 }
 SKIP_FILES = {
     ROOT / "docs" / "build" / "BUILD_PROMPT.md",
