@@ -12,3 +12,5 @@ graphify-out/
 .cache/
 *.sqlite
 audit*.jsonl
+mutants/
+.hypothesis/

@@ -1,9 +1,0 @@
-{
-  "fetch_id": "f1",
-  "dataset": "nebius/SWE-agent-trajectories",
-  "split_glob": "train",
-  "sample": 300,
-  "seed": 2026,
-  "max_str": 1500,
-  "max_turns": 60
-}
