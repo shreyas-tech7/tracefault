@@ -59,3 +59,26 @@ def test_shard_merge_and_replay(tmp_path, monkeypatch):
     assert all(isinstance(scan(t), list) for t in traces)
     assert json.loads((tmp_path / "out" / "meta.json").read_text())["run_id"] == "t"
     assert agent.make_tasks(7, 6)[0].id == "task0000"
+
+
+def test_failed_call_keeps_replies_recorded_so_far(tmp_path, monkeypatch):
+    import pytest
+
+    class Dies(Fake):
+        def __call__(self, messages, tools):
+            if self.calls >= 3:
+                raise OSError("ollama went away")
+            return super().__call__(messages, tools)
+
+    monkeypatch.setattr(record, "OllamaChat", lambda m, o, h: Dies())
+    with pytest.raises(OSError):
+        record.run_shard(REQ, "m:1b", 0, tmp_path)
+    cache = agent.CachedChat(None, tmp_path / "cache-m-1b-0.jsonl.gz", "replay", "m:1b", record.options(REQ))
+    assert len(cache.store) == 3
+
+
+def test_empty_merge_writes_loadable_files(tmp_path):
+    (tmp_path / "raw").mkdir()
+    record.merge(tmp_path / "raw", tmp_path / "out", REQ)
+    assert gzip.open(tmp_path / "out" / "traces-m-1b.jsonl.gz", "rt").read() == ""
+    assert agent.CachedChat(None, tmp_path / "out" / "cache-m-1b.jsonl.gz", "replay", "m:1b", {}).store == {}

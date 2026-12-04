@@ -46,6 +46,27 @@ def _json_file(path: str | None) -> dict[str, Any] | None:
     return data
 
 
+def summary_markdown(n_traces: int, findings: dict[str, list[Any]], clusters: list[Any], ignored: int) -> str:
+    """A GitHub job summary: counts per failure type and the biggest clusters."""
+    flagged = sum(1 for fs in findings.values() if fs)
+    lines = ["## tracefault", "", f"{n_traces} traces scanned, {flagged} with findings."]
+    if ignored:
+        lines.append(f"{ignored} findings ignored by the baseline.")
+    by: dict[str, int] = {}
+    for fs in findings.values():
+        for f in {f.type for f in fs}:
+            by[f] = by.get(f, 0) + 1
+    if not by:
+        return "\n".join([*lines, "", "No findings."]) + "\n"
+    lines += ["", "| Failure type | Traces |", "| --- | --- |"]
+    lines += [f"| `{k}` | {v} |" for k, v in sorted(by.items(), key=lambda kv: (-kv[1], kv[0]))]
+    lines += ["", "Biggest clusters:", ""]
+    for c in clusters[:5]:
+        sig = clean(c.signature, 120).replace("`", "'")
+        lines.append(f"- {c.size} x `{sig}`")
+    return "\n".join(lines) + "\n"
+
+
 def cmd_scan(a: argparse.Namespace) -> int:
     try:
         traces = []
@@ -98,6 +119,10 @@ def cmd_scan(a: argparse.Namespace) -> int:
     )
     for c in clusters[:5]:
         print(f"  {c.size:4d}  {clean(c.signature, 160)}")
+    if getattr(a, "markdown", None):
+        Path(a.markdown).write_text(
+            summary_markdown(len(traces), findings, clusters, len(ignored)), encoding="utf-8"
+        )
     if a.html:
         Path(a.html).write_text(render(traces, findings, metrics, clusters, title=a.title), encoding="utf-8")
         print(f"wrote {a.html}")
@@ -186,9 +211,13 @@ def cmd_label_prep(a: argparse.Namespace) -> int:
     root = Path(a.root)
     rec = {t.trace_id: t for t in _record_traces(root)}
     pub = {t.trace_id: t for t in public.load_sample(root / "data" / "public" / "sample.jsonl.gz")}
-    rows = label.sample(
-        {"record": list(rec), "public": list(pub)}, {"record": a.record, "public": a.public}, a.seed
-    )
+    try:
+        rows = label.sample(
+            {"record": list(rec), "public": list(pub)}, {"record": a.record, "public": a.public}, a.seed
+        )
+    except ValueError as e:
+        print(f"tracefault: error: {clean(e)}", file=sys.stderr)
+        return ERROR
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     write_json(root / "evals" / "sample.json", {"seed": a.seed, "rows": rows})
@@ -213,12 +242,46 @@ def cmd_label_merge(a: argparse.Namespace) -> int:
     try:
         sample = json.loads((root / "evals" / "sample.json").read_text())["rows"]
         cases, agree = label.merge(sample, rows(a.a), rows(a.b), rows(a.adjudicated) if a.adjudicated else [])
-    except (InputError, OSError, ValueError, KeyError) as e:
+    except (InputError, OSError, ValueError, KeyError, AttributeError, TypeError) as e:
         print(f"tracefault: error: {clean(e)}", file=sys.stderr)
         return ERROR
     (root / "evals" / "cases.jsonl").write_text("".join(json.dumps(c, sort_keys=True) + "\n" for c in cases))
     write_json(root / "results" / "label-agreement.json", agree)
     print(f"wrote {len(cases)} cases; {agree['disagreements']} disagreements")
+    return OK
+
+
+def cmd_evalreal(a: argparse.Namespace) -> int:
+    import datetime as dt
+
+    from . import public, realeval
+
+    root = Path(a.root)
+    try:
+        cases = realeval.load_cases(root / "evals" / "cases.jsonl")
+        traces = {t.trace_id: t for t in _record_traces(root)}
+        traces |= {t.trace_id: t for t in public.load_sample(root / "data" / "public" / "sample.jsonl.gz")}
+        th = load_thresholds()
+        res = {
+            "meta": {
+                "date": dt.date.today().isoformat(),
+                "tool": f"tracefault {__version__}",
+                "labels": "evals/cases.jsonl",
+                "thresholds": th,
+                "tuned_on": "synthetic seed 1, not on these traces",
+            },
+            "outside_check": realeval.outside_check(
+                public.load_sample(root / "data" / "public" / "sample.jsonl.gz"), th
+            ),
+            "all": realeval.score(traces, cases, th),
+            "record": realeval.score(traces, cases, th, "record"),
+            "public": realeval.score(traces, cases, th, "public"),
+        }
+    except (InputError, KeyError, OSError) as e:
+        print(f"tracefault: error: {clean(e)}", file=sys.stderr)
+        return ERROR
+    write_json(a.out, res)
+    print(f"wrote {a.out}: {res['all']['n']} labeled runs")
     return OK
 
 
@@ -293,6 +356,7 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--prices", help="JSON file: model name to [input, output] dollars per million tokens")
     s.add_argument("--thresholds", help="JSON file with a thresholds object to override the shipped values")
     s.add_argument("--fail-on", help="comma separated failure types that set exit code 1 (default: all)")
+    s.add_argument("--markdown", help="write a Markdown summary (for a GitHub job summary) here")
     s.add_argument("--baseline", help="JSON file of accepted finding signatures to ignore")
     s.add_argument("--write-baseline", help="write the signatures of today's findings here")
     s.add_argument("--title", default="tracefault report")
@@ -349,6 +413,11 @@ def parser() -> argparse.ArgumentParser:
     lm.add_argument("--b", required=True)
     lm.add_argument("--adjudicated")
     lm.set_defaults(fn=cmd_label_merge)
+
+    er = sub.add_parser("evalreal", help="score the detectors against the blind labels on real traces")
+    er.add_argument("--root", default=".")
+    er.add_argument("--out", default="results/real-eval.json")
+    er.set_defaults(fn=cmd_evalreal)
 
     r = sub.add_parser("readme", help="rewrite the README number blocks and docs/index.html")
     r.add_argument("--check", action="store_true", help="exit 1 if a generated file is out of date")

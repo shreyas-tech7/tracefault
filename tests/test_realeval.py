@@ -53,3 +53,47 @@ def test_load_cases_rejects_unknown_labels(tmp_path):
     p.write_text(json.dumps({"id": "1", "trace_id": "a", "source": "s", "labels": ["nonsense"]}) + "\n")
     with pytest.raises(realeval.InputError):
         realeval.load_cases(p)
+
+
+def test_outside_check_counts_resolved_by_flag():
+    from tracefault.model import AGENT, Span, Trace
+
+    def tr(i, resolved, exit_status, errors):
+        b = B()
+        for _ in range(errors):
+            b.tool("get_weather", error="boom")
+        t = b.build()
+        t.root.attrs.update({"tracefault.resolved": resolved, "tracefault.exit_status": exit_status})
+        return Trace(
+            f"t{i}",
+            [
+                Span(
+                    f"t{i}",
+                    s.span_id,
+                    s.parent_id,
+                    s.kind,
+                    s.name,
+                    s.start,
+                    s.end,
+                    s.input_tokens,
+                    s.output_tokens,
+                    s.error,
+                    s.tool_name,
+                    s.attrs,
+                )
+                for s in t.spans
+            ],
+        )
+
+    traces = [
+        tr(1, True, "submitted", 0),
+        tr(2, False, "exit_context", 3),
+        tr(3, False, "submitted", 3),
+        tr(4, True, "submitted", 3),
+    ]
+    r = realeval.outside_check(traces, load_thresholds())
+    assert r["n"] == 4
+    assert r["flagged"]["resolved"]["k"] == 1 and r["flagged"]["resolved"]["n"] == 3
+    assert r["unflagged"]["resolved"]["k"] == 1 and r["unflagged"]["resolved"]["n"] == 1
+    assert r["exit_context"]["runs"] == 1 and r["exit_context"]["detector_fired"] == 0
+    assert AGENT

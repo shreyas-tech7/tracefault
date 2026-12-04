@@ -20,6 +20,7 @@ import gzip
 import hashlib
 import json
 import re
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -125,6 +126,7 @@ def from_row(row: dict[str, Any], index: int) -> Trace:
             "tracefault.timing": "synthetic",
             "tracefault.tokens": "estimated_chars_div_4",
             "tracefault.turns": n,
+            "tracefault.resolved": bool(row.get("target")),
             "tracefault.prompt": _issue(turns),
         },
     )  # fmt: skip
@@ -138,6 +140,6 @@ def load_sample(path: str | Path) -> list[Trace]:
             for i, line in enumerate(f):
                 if line.strip():
                     out.append(from_row(json.loads(line), i))
-    except (json.JSONDecodeError, OSError, EOFError) as e:
+    except (json.JSONDecodeError, OSError, EOFError, zlib.error, UnicodeDecodeError) as e:
         raise InputError(f"{path}: {e}") from e
     return out

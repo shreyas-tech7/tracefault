@@ -11,6 +11,7 @@ Traces are untrusted input. Bad input raises `InputError` with the file and line
 
 from __future__ import annotations
 
+import gzip
 import json
 import math
 from collections import defaultdict
@@ -259,8 +260,14 @@ def load(path: str | Path, fmt: str = "auto") -> list[Trace]:
     try:
         if p.stat().st_size > MAX_BYTES:
             raise InputError(f"{p}: larger than {MAX_BYTES // 2**20} MB")
-        text = p.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as e:
+        if p.suffix == ".gz":
+            with gzip.open(p, "rt", encoding="utf-8") as f:
+                text = f.read(MAX_BYTES + 1)  # cap the decompressed size too
+            if len(text) > MAX_BYTES:
+                raise InputError(f"{p}: more than {MAX_BYTES // 2**20} MB after decompression")
+        else:
+            text = p.read_text(encoding="utf-8")
+    except (OSError, EOFError, UnicodeDecodeError) as e:
         raise InputError(f"{p}: cannot read ({e.__class__.__name__})") from e
     return parse_text(text, str(p), fmt)
 

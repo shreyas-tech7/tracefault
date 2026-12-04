@@ -70,15 +70,17 @@ def run_shard(
     chat = CachedChat(inner, cpath, mode, model, opts)
     tasks = make_tasks(req["seed"], req["tasks"], req["mix"], req["sticky_p"])
     traces = []
-    for i in range(shard, len(tasks), req["shards"]):
-        chat.scope = tasks[i].id
-        traces.append(
-            run_task(chat, tasks[i], model=model, ctx=req["ctx"], budget=req["budget"],
-                     timeout_s=req["timeout_s"], t0=BASE_TIME + i * 1000.0, max_steps=req["max_steps"],
-                     system=SYSTEMS[req["prompt"]])
-        )  # fmt: skip
-    if mode == "record":
-        chat.save()
+    try:
+        for i in range(shard, len(tasks), req["shards"]):
+            chat.scope = tasks[i].id
+            traces.append(
+                run_task(chat, tasks[i], model=model, ctx=req["ctx"], budget=req["budget"],
+                         timeout_s=req["timeout_s"], t0=BASE_TIME + i * 1000.0, max_steps=req["max_steps"],
+                         system=SYSTEMS[req["prompt"]])
+            )  # fmt: skip
+    finally:
+        if mode == "record":
+            chat.save()  # keep every reply recorded so far, even if a call raised
     (out / f"traces-{s}-{shard}.jsonl").write_text(to_jsonl(traces))
     meta = {
         "model": model,
@@ -107,9 +109,9 @@ def merge(src: str | Path, dest: str | Path, req: dict[str, Any]) -> dict[str, A
                 for ln in f:
                     cache[json.loads(ln)["k"]] = ln.rstrip("\n")
         with gzip.open(dest / f"traces-{s}.jsonl.gz", "wt") as f:
-            f.write("\n".join(lines) + "\n")
+            f.write("".join(ln + "\n" for ln in lines))
         with gzip.open(dest / f"cache-{s}.jsonl.gz", "wt") as f:
-            f.write("\n".join(cache[k] for k in sorted(cache)) + "\n")
+            f.write("".join(cache[k] + "\n" for k in sorted(cache)))
         digests = {json.loads(p.read_text()).get("digest") for p in src.rglob(f"meta-{s}-*.json")}
         models[model] = {
             "traces": len({json.loads(ln)["trace_id"] for ln in lines}),

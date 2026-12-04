@@ -338,6 +338,8 @@ class CachedChat:
         if self.path.exists():
             with gzip.open(self.path, "rt") as f:
                 for line in f:
+                    if not line.strip():
+                        continue
                     row = json.loads(line)
                     self.store[row["k"]] = row["r"]
 

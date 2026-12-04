@@ -98,3 +98,11 @@ def test_load_sample_rejects_bad_gzip(tmp_path):
         f.write("not json\n")
     with pytest.raises(public.InputError):
         public.load_sample(p)
+
+
+def test_resolved_flag_is_kept():
+    r = row([ai("ls"), ("user", "x")])
+    r["target"] = True
+    assert public.from_row(r, 0).root.attrs["tracefault.resolved"] is True
+    r["target"] = False
+    assert public.from_row(r, 0).root.attrs["tracefault.resolved"] is False
