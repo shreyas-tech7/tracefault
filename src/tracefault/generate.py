@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import random
 from dataclasses import dataclass, field
+from typing import Any
 
 from .model import AGENT, LLM, TOOL, Span, Trace
 
@@ -75,7 +76,7 @@ class Plan:
     task: str
     steps: list[Step]
     timeout_s: float = 30.0
-    handoff: dict | None = None
+    handoff: dict[str, Any] | None = None
     root_error: str | None = None
     big_ratio: float | None = None  # context peak / limit for a planted overflow
     compaction: bool = False
@@ -199,7 +200,7 @@ def _handoff(rng: random.Random, p: Plan, fault: str | None) -> None:
     if fault != "handoff_drop" and rng.random() > 0.3:
         return
     required = ["customer_id", "order_id", "summary"]
-    payload: dict = {
+    payload: dict[str, Any] = {
         "customer_id": f"C{rng.randint(100, 999)}",
         "order_id": f"O{rng.randint(1000, 9999)}",
         "summary": "refund request",
@@ -224,7 +225,7 @@ def _render(
 ) -> Trace:
     faults = {fault} if isinstance(fault, str) else set(fault or ())
     tid = _hex(rng, 32)
-    t = EPOCH + idx * 3600 + rng.randint(0, 3000)
+    t: float = EPOCH + idx * 3600 + rng.randint(0, 3000)
     spans: list[Span] = []
     root_id = _hex(rng, 16)
     context = rng.randint(800, 2000)

@@ -13,6 +13,7 @@ import re
 import urllib.request
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 from .agent import SYSTEMS, CachedChat, OllamaChat, make_tasks, run_task
 from .convert import to_jsonl
@@ -39,11 +40,11 @@ def slug(model: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", model.lower()).strip("-")
 
 
-def load_request(path: str | Path) -> dict:
+def load_request(path: str | Path) -> dict[str, Any]:
     return {**DEFAULT, **json.loads(Path(path).read_text())}
 
 
-def options(req: dict) -> dict:
+def options(req: dict[str, Any]) -> dict[str, Any]:
     return {"temperature": 0, "seed": req["seed"], "num_ctx": req["ctx"], "num_predict": req["num_predict"]}
 
 
@@ -56,9 +57,9 @@ def model_digest(model: str, host: str) -> str:
 
 
 def run_shard(
-    req: dict, model: str, shard: int, out: str | Path, mode: str = "record", cache: str | Path | None = None,
+    req: dict[str, Any], model: str, shard: int, out: str | Path, mode: str = "record", cache: str | Path | None = None,
     host: str = "http://127.0.0.1:11434",
-) -> dict:  # fmt: skip
+) -> dict[str, Any]:  # fmt: skip
     """Run tasks `shard, shard+shards, ...` for one model. Writes traces, cache and a small meta file."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -90,7 +91,7 @@ def run_shard(
     return meta
 
 
-def merge(src: str | Path, dest: str | Path, req: dict) -> dict:
+def merge(src: str | Path, dest: str | Path, req: dict[str, Any]) -> dict[str, Any]:
     """Join shard outputs: one gzipped trace file and one cache per model, plus meta.json."""
     src, dest = Path(src), Path(dest)
     dest.mkdir(parents=True, exist_ok=True)

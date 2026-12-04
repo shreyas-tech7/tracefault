@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import random
 import re
+from typing import Any
 
 from .convert import InputError
 from .model import LLM, TOOL, Trace
@@ -65,7 +66,7 @@ def render(t: Trace, case_id: str, max_events: int = 40) -> str:
     return "\n".join(lines) + "\n"
 
 
-def sample(ids: dict[str, list[str]], counts: dict[str, int], seed: int) -> list[dict]:
+def sample(ids: dict[str, list[str]], counts: dict[str, int], seed: int) -> list[dict[str, Any]]:
     """Draw `counts[source]` trace ids from each source with a fixed seed, shuffle, and name them R001..."""
     rng = random.Random(seed)
     picked = [(src, tid) for src, n in counts.items() for tid in rng.sample(sorted(ids[src]), n)]
@@ -75,10 +76,15 @@ def sample(ids: dict[str, list[str]], counts: dict[str, int], seed: int) -> list
     ]
 
 
-def merge(sample_rows: list[dict], a: list[dict], b: list[dict], adj: list[dict]) -> tuple[list[dict], dict]:
+def merge(
+    sample_rows: list[dict[str, Any]],
+    a: list[dict[str, Any]],
+    b: list[dict[str, Any]],
+    adj: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Join two labelers and an adjudicator into cases. Agreement is measured before adjudication."""
 
-    def index(rows: list[dict], who: str) -> dict[str, list[str]]:
+    def index(rows: list[dict[str, Any]], who: str) -> dict[str, list[str]]:
         out = {}
         for r in rows:
             bad = set(r.get("labels", [])) - set(TYPES)

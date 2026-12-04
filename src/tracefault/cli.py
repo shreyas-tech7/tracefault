@@ -13,6 +13,7 @@ import json
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from . import __version__, baseline
 from .bench import TUNE_SEED, run_bench, run_extras, tune, write_json
@@ -33,7 +34,7 @@ def clean(text: object, limit: int = 300) -> str:
     return "".join(c if c.isprintable() else repr(c)[1:-1] for c in s)
 
 
-def _json_file(path: str | None) -> dict | None:
+def _json_file(path: str | None) -> dict[str, Any] | None:
     if not path:
         return None
     try:
@@ -75,7 +76,7 @@ def cmd_scan(a: argparse.Namespace) -> int:
         print(
             f"wrote {a.write_baseline} with {len({baseline.fingerprint(t, f) for t, f in pairs})} accepted signatures"
         )
-    ignored: list = []
+    ignored: list[Any] = []
     if getattr(a, "baseline", None):
         try:
             pairs, ignored = baseline.apply(pairs, baseline.load(a.baseline))
@@ -167,7 +168,7 @@ def cmd_bench_extras(a: argparse.Namespace) -> int:
     return OK
 
 
-def _record_traces(root: Path) -> list:
+def _record_traces(root: Path) -> list[Any]:
     import gzip
 
     from .convert import parse_text
@@ -205,7 +206,7 @@ def cmd_label_prep(a: argparse.Namespace) -> int:
 def cmd_label_merge(a: argparse.Namespace) -> int:
     from . import label
 
-    def rows(p: str) -> list[dict]:
+    def rows(p: str) -> list[dict[str, Any]]:
         return [json.loads(x) for x in Path(p).read_text().splitlines() if x.strip()]
 
     root = Path(a.root)
@@ -379,7 +380,8 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     a = parser().parse_args(argv)
-    return a.fn(a)
+    code: int = a.fn(a)
+    return code
 
 
 if __name__ == "__main__":

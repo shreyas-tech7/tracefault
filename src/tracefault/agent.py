@@ -123,7 +123,7 @@ class ToolServer:
     def __init__(self, task: Task, seed: int):
         self.task, self.seed, self.n = task, seed, 0
 
-    def call(self, name: str, args: dict) -> ToolResult:
+    def call(self, name: str, args: dict[str, Any]) -> ToolResult:
         self.n += 1
         rng = random.Random(f"{self.seed}:{self.task.id}:{self.n}")
         latency = round(0.05 + rng.random() * 0.5, 3)
@@ -166,7 +166,7 @@ def _calc(expr: Any) -> str:
         return "error: bad expression"
 
 
-def tool_defs() -> list[dict]:
+def tool_defs() -> list[dict[str, Any]]:
     return [
         {
             "type": "function",
@@ -180,7 +180,7 @@ def tool_defs() -> list[dict]:
     ]
 
 
-Chat = Callable[[list[dict], list[dict]], dict]
+Chat = Callable[[list[dict[str, Any]], list[dict[str, Any]]], dict[str, Any]]
 
 
 def _hex(s: str, n: int) -> str:
@@ -203,7 +203,10 @@ def run_task(
     root_id = _hex(f"{tid}:root", 16)
     tools = tool_defs()
     server = ToolServer(task, task.seed)
-    messages: list[dict] = [{"role": "system", "content": system}, {"role": "user", "content": task.prompt}]
+    messages: list[dict[str, Any]] = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": task.prompt},
+    ]
     spans: list[Span] = []
     clock, stop = t0, "answer"
     for step in range(max_steps):
@@ -269,7 +272,7 @@ def run_task(
     return Trace(tid, [root, *spans])
 
 
-def normalize(resp: dict) -> dict:
+def normalize(resp: dict[str, Any]) -> dict[str, Any]:
     """Keep only the deterministic parts of an Ollama reply.
 
     Ollama puts a random `id` on every tool call. Two shards that record the same prompt would
@@ -296,10 +299,10 @@ def normalize(resp: dict) -> dict:
 class OllamaChat:
     """Chat against a local Ollama. Temperature 0, fixed seed, fixed context, short outputs."""
 
-    def __init__(self, model: str, options: dict, host: str = "http://127.0.0.1:11434"):
+    def __init__(self, model: str, options: dict[str, Any], host: str = "http://127.0.0.1:11434"):
         self.model, self.options, self.host = model, options, host
 
-    def __call__(self, messages: list[dict], tools: list[dict]) -> dict:
+    def __call__(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
         body = json.dumps(
             {
                 "model": self.model,
@@ -324,8 +327,8 @@ class CachedChat:
     path: Path
     mode: str  # record | replay
     model: str
-    options: dict
-    store: dict[str, dict] = field(default_factory=dict)
+    options: dict[str, Any]
+    store: dict[str, dict[str, Any]] = field(default_factory=dict)
     scope: str = (
         ""  # the task id. Replies are cached per task: the same prompt in two tasks can get two replies
     )
@@ -338,11 +341,11 @@ class CachedChat:
                     row = json.loads(line)
                     self.store[row["k"]] = row["r"]
 
-    def key(self, messages: list[dict], tools: list[dict]) -> str:
+    def key(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> str:
         blob = json.dumps([self.scope, self.model, self.options, messages, tools], sort_keys=True)
         return hashlib.sha256(blob.encode()).hexdigest()
 
-    def __call__(self, messages: list[dict], tools: list[dict]) -> dict:
+    def __call__(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
         k = self.key(messages, tools)
         if k in self.store:
             return self.store[k]

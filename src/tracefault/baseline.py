@@ -39,7 +39,8 @@ def load(path: str | Path) -> set[str]:
 
 def apply(pairs: list[Pair], accepted: set[str]) -> tuple[list[Pair], list[Pair]]:
     """Split pairs into (kept, ignored)."""
-    kept, ignored = [], []
+    kept: list[Pair] = []
+    ignored: list[Pair] = []
     for t, f in pairs:
         (ignored if fingerprint(t, f) in accepted else kept).append((t, f))
     return kept, ignored

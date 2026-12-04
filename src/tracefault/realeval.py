@@ -48,7 +48,7 @@ def kappa_table(la: list[set[str]], lb: list[set[str]]) -> dict[str, dict[str, A
     return out
 
 
-def load_cases(path: str | Path) -> list[dict]:
+def load_cases(path: str | Path) -> list[dict[str, Any]]:
     cases = []
     try:
         for i, line in enumerate(Path(path).read_text().splitlines(), 1):
@@ -69,11 +69,13 @@ def load_cases(path: str | Path) -> list[dict]:
     return cases
 
 
-def _fires(t: Trace, th: dict) -> dict[str, list[Finding]]:
+def _fires(t: Trace, th: dict[str, Any]) -> dict[str, list[Finding]]:
     return {k: fn(t, th) for k, fn in DETECTORS.items()}
 
 
-def score(traces: dict[str, Trace], cases: list[dict], th: dict, source: str | None = None) -> dict:
+def score(
+    traces: dict[str, Trace], cases: list[dict[str, Any]], th: dict[str, Any], source: str | None = None
+) -> dict[str, Any]:
     """Confusion counts, precision and recall with Wilson intervals, per detector.
 
     `source` keeps only cases whose source starts with it (for example `record` or `public`).

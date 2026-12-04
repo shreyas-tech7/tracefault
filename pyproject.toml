@@ -9,7 +9,7 @@ authors = [{ name = "Shreyas" }]
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "pytest-cov>=5", "hypothesis>=6", "mypy>=1.10", "mutmut>=3", "build>=1", "twine>=5", "ruff>=0.6"]
 
 [project.scripts]
 tracefault = "tracefault.cli:main"

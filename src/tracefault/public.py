@@ -53,7 +53,7 @@ def _text(t: Any) -> str:
     return t.get("text") or "" if isinstance(t, dict) and isinstance(t.get("text") or "", str) else ""
 
 
-def from_row(row: dict, index: int) -> Trace:
+def from_row(row: dict[str, Any], index: int) -> Trace:
     """One dataset row to one trace. Odd or hostile rows give a trace with only a root span."""
     row = row if isinstance(row, dict) else {}
     turns = row.get("trajectory")

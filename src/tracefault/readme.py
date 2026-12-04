@@ -10,6 +10,7 @@ import html
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 from .generate import CLEAN_SPEND_MAX, MISSING_P
 from .model import OTEL_VERSION
@@ -41,15 +42,16 @@ RULES = {
 HEAD = ["Failure (planted by the generator)", "Precision, 95% CI", "Recall, 95% CI", "TP / FP / FN"]
 
 
-def pct(r: dict) -> str:
+def pct(r: dict[str, Any]) -> str:
     return f"{r['k']}/{r['n']} = {100 * r['rate']:.1f}% ({100 * r['lo']:.1f} to {100 * r['hi']:.1f})"
 
 
-def _load(root: Path, rel: str) -> dict:
-    return json.loads((root / rel).read_text())
+def _load(root: Path, rel: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads((root / rel).read_text())
+    return data
 
 
-def rows(res: dict) -> list[list[str]]:
+def rows(res: dict[str, Any]) -> list[list[str]]:
     out = []
     for k, label in LABELS.items():
         t = res["by_type"][k]
@@ -153,7 +155,7 @@ def blocks(root: Path) -> dict[str, str]:
 
 
 def render_readme(text: str, gen: dict[str, str]) -> str:
-    def sub(mo):
+    def sub(mo: re.Match[str]) -> str:
         name = mo.group(2)
         if name not in gen:
             return mo.group(0)

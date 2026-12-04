@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from .model import TOOL, Span, Trace
 
@@ -89,7 +90,7 @@ def cost(t: Trace, prices: dict[str, list[float]] | None) -> float | None:
     return round(total, 6)
 
 
-def measure(t: Trace, prices: dict | None = None) -> TraceMetrics:
+def measure(t: Trace, prices: dict[str, Any] | None = None) -> TraceMetrics:
     path = critical_path(t)
     start = min(s.start for s in t.spans)
     end = max(s.end for s in t.spans)

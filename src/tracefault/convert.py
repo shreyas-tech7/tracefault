@@ -76,7 +76,7 @@ def _float(v: Any, where: str) -> float:
 # OTLP attribute values ------------------------------------------------------
 
 
-def _value(v: dict) -> Any:
+def _value(v: dict[str, Any]) -> Any:
     if not isinstance(v, dict):
         return v
     if "stringValue" in v:
@@ -94,7 +94,7 @@ def _value(v: dict) -> Any:
     return None
 
 
-def _otlp_value(x: Any) -> dict:
+def _otlp_value(x: Any) -> dict[str, Any]:
     if isinstance(x, bool):
         return {"boolValue": x}
     if isinstance(x, int):
@@ -122,7 +122,7 @@ def _attrs(items: Any, where: str) -> dict[str, Any]:
     return out
 
 
-def _list(x: Any, where: str) -> list:
+def _list(x: Any, where: str) -> list[Any]:
     if x is None:
         return []
     if not isinstance(x, list):
@@ -141,7 +141,7 @@ def _span(**kw: Any) -> Span:
     return Span(**kw)
 
 
-def spans_from_otlp(doc: dict, where: str = "otlp") -> list[Span]:
+def spans_from_otlp(doc: dict[str, Any], where: str = "otlp") -> list[Span]:
     if not isinstance(doc, dict) or not isinstance(doc.get("resourceSpans"), list):
         raise InputError(f"{where}: no resourceSpans list")
     spans = []
@@ -185,7 +185,7 @@ def spans_from_otlp(doc: dict, where: str = "otlp") -> list[Span]:
     return spans
 
 
-def span_from_jsonl(obj: dict, where: str) -> Span:
+def span_from_jsonl(obj: dict[str, Any], where: str) -> Span:
     if not isinstance(obj, dict):
         raise InputError(f"{where}: not an object")
     for k in ("trace_id", "span_id", "start", "end"):
@@ -216,7 +216,7 @@ def span_from_jsonl(obj: dict, where: str) -> Span:
 
 
 def group(spans: list[Span]) -> list[Trace]:
-    by = defaultdict(list)
+    by: dict[str, list[Span]] = defaultdict(list)
     for s in spans:
         by[s.trace_id].append(s)
     return [Trace(tid, ss) for tid, ss in by.items()]
@@ -268,7 +268,7 @@ def load(path: str | Path, fmt: str = "auto") -> list[Trace]:
 # Writers ---------------------------------------------------------------------
 
 
-def to_otlp(traces: list[Trace]) -> dict:
+def to_otlp(traces: list[Trace]) -> dict[str, Any]:
     out = []
     for t in traces:
         for s in t.spans:
