@@ -68,7 +68,7 @@ class Task:
 
 def make_tasks(seed: int, n: int, mix: str = "single", sticky_p: float = 0.25) -> list[Task]:
     """Seeded tasks. `mix="multi"` adds tasks that need two or three chained tool calls."""
-    rng = random.Random(f"tasks:{seed}")
+    rng = random.Random(f"tasks:{seed}")  # noqa: S311  seeded on purpose, reproducible data
     kinds = ["weather", "order", "refund", "docs", "math", "stock"]
     if mix == "multi":
         kinds += ["refund_notify", "doc_email", "weather_calc", "price_math"]
@@ -125,7 +125,7 @@ class ToolServer:
 
     def call(self, name: str, args: dict[str, Any]) -> ToolResult:
         self.n += 1
-        rng = random.Random(f"{self.seed}:{self.task.id}:{self.n}")
+        rng = random.Random(f"{self.seed}:{self.task.id}:{self.n}")  # noqa: S311  seeded on purpose, reproducible data
         latency = round(0.05 + rng.random() * 0.5, 3)
         if name not in TOOLS:
             return ToolResult("error", f"UnknownTool: unknown tool {name}", 0.01, "unknown_tool")

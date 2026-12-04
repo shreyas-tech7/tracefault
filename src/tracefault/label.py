@@ -79,7 +79,7 @@ def render(t: Trace, case_id: str, max_events: int = 30) -> str:
 
 def sample(ids: dict[str, list[str]], counts: dict[str, int], seed: int) -> list[dict[str, Any]]:
     """Draw `counts[source]` trace ids from each source with a fixed seed, shuffle, and name them R001..."""
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # noqa: S311  seeded on purpose, reproducible data
     picked = [(src, tid) for src, n in counts.items() for tid in rng.sample(sorted(ids[src]), n)]
     rng.shuffle(picked)
     return [

@@ -390,7 +390,7 @@ def generate(
     When `span_truth` is a dict, it is filled with trace id to the ids of the spans the
     generator added for the fault (tool-step faults only).
     """
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # noqa: S311  seeded on purpose, reproducible data
     kinds: list[str | None] = [f for f in FAULTS for _ in range(n_per_fault)] + [None] * n_clean
     rng.shuffle(kinds)
     traces, truth = [], {}
@@ -414,7 +414,7 @@ def generate_multi(n_per_pair: int, seed: int) -> tuple[list[Trace], dict[str, t
 
     Returns the traces (shuffled) and the truth: trace id to the pair of fault types.
     """
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # noqa: S311  seeded on purpose, reproducible data
     pairs = [(a, b) for i, a in enumerate(FAULTS) for b in FAULTS[i + 1 :] for _ in range(n_per_pair)]
     rng.shuffle(pairs)
     traces, truth = [], {}
