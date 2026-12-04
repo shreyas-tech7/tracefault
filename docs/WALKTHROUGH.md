@@ -59,7 +59,7 @@ tracefault reads trace files. A trace is the record of one agent run. It turns e
 - `docs/index.html` is a results page that opens from disk.
 - `docs/report-example.html` is a real scan report of the demo traces.
 - `docs/DEMO.md` is a real terminal session. `docs/demo.svg` is a captured replay and scan. `docs/demo/` is the browser demo that runs the detectors through Pyodide.
-- `docs/writeup.md` tells the real-model story. `docs/DESIGN.md` and `docs/RUNBOOK.md` explain the design and how to run the workflows. `mkdocs.yml` builds the docs site.
+- `docs/writeup.md` tells the real-model story. `docs/DESIGN.md` and `docs/RUNBOOK.md` explain the design and how to run the workflows. `docs/mkdocs.yml` builds the docs site (`mkdocs build --strict -f docs/mkdocs.yml`).
 - `docs/INTERVIEW_QA.md` has questions and answers for interviews.
 - `docs/HUMAN_STEPS.md` lists what only the owner can do.
 - `docs/build/BUILD_PROMPT.md` is the brief this repo was built from.

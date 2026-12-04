@@ -31,7 +31,7 @@ jobs:
       - name: Build the docs site
         env:
           NO_MKDOCS_2_WARNING: "1"
-        run: mkdocs build --strict
+        run: mkdocs build --strict -f docs/mkdocs.yml
       - name: Fetch Pyodide from npm so the demo needs no third-party host
         run: npm install --prefix "$RUNNER_TEMP/pyo" --no-audit --no-fund --ignore-scripts pyodide@314.0.8
       - name: Assemble the demo, results page and report

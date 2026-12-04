@@ -2,9 +2,12 @@ site_name: tracefault
 site_description: Find the agent runs that went wrong in trace files.
 site_url: https://shreyas-tech7.github.io/tracefault/
 repo_url: https://github.com/shreyas-tech7/tracefault
-docs_dir: docs
-site_dir: _site
+docs_dir: .
+site_dir: ../_site
 exclude_docs: |
+  mkdocs.yml
+  site/
+  handoff/
   build/
   index.html
   report-example.html
@@ -40,3 +43,4 @@ nav:
       - Labeling: LABELING.md
       - Glossary: GLOSSARY.md
       - Environment: ENVIRONMENT.md
+      - Tooling: TOOLING.md

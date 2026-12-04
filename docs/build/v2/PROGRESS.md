@@ -1,17 +1,18 @@
 # v2 progress
 
-Branch: `claude/tracefault-v0-2-upgrade-0tgiv0`
+Branch: `claude/tracefault-v0-2-upgrade-0tgiv0`. Draft pull request: number 4.
 
-## Done (code and data)
-- P01: agent, fake tool server, record/replay cache, `record` workflow. Run `r3-persistent-2026-12-04` (qwen2.5:3b and llama3.2:3b, 150 tasks each) is committed and replays offline to identical traces (`tests/test_record_replay.py`).
-- P02: SWE-agent trajectory converter, 300-row sample from `nebius/SWE-agent-trajectories` (CC-BY-4.0, revision pinned in `docs/DATA.md`).
-- P05: `--baseline`, span-level pointing accuracy, two-fault interference table (`results/extras-seed2026.json`).
-- S05 partial: `mypy --strict src/` passes, hypothesis property tests.
-- P03 in progress: labeling sample drawn (`evals/sample.json`, 80 record + 80 public), two blind labeler subagents running. Outputs go to the session scratchpad, then `tracefault label-merge`.
+## Done (every item verified with a command, see `feature_list.json` evidence)
+- P01 to P08 and S01 to S11.
+- Record run `r3-persistent-2026-12-04`, public sample, 160 blind labels, outside check, embedding comparison, mutation score, quality table.
+- 0.2.0 packaging, pinned and hardened CI, release, Pages, CodeQL, Scorecard, Dependabot workflows.
+- Docs site, browser demo, write-up, terminal recording, interview answers, issues 5 to 8.
 
-## Next
-- Merge labels (needs an adjudicator for disagreements), then `tracefault evalreal` and README restructure (P04).
-- P06 embedding clustering workflow, P07 action.yml, P08 Pyodide demo, S04 packaging, S05 rest (mutmut, CodeQL, Scorecard, Dependabot, pin CI actions), S06 docs, S07 writeup, S08 demo recording, S09 repo cleanup, S11, S12.
+## Left for S12
+- Reviewer subagent result, then fix must-fix items.
+- Outside-check subagent: clone to a temp folder, follow the README quickstart, check each Done-means item.
+- Refresh `results/quality.json` and `tracefault readme`, final `./init.sh`, gitleaks full history, push, confirm with `git log origin/<branch> -1`.
+- Final report.
 
 ## Waiting on Actions
-- none
+- First CI run on the latest commit. Scorecard and Pages run only after merge to `main`.
