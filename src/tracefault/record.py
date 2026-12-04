@@ -70,6 +70,7 @@ def run_shard(
     tasks = make_tasks(req["seed"], req["tasks"], req["mix"], req["sticky_p"])
     traces = []
     for i in range(shard, len(tasks), req["shards"]):
+        chat.scope = tasks[i].id
         traces.append(
             run_task(chat, tasks[i], model=model, ctx=req["ctx"], budget=req["budget"],
                      timeout_s=req["timeout_s"], t0=BASE_TIME + i * 1000.0, max_steps=req["max_steps"],

@@ -174,3 +174,21 @@ def test_normalize_drops_random_ids_so_shards_agree():
     n = agent.normalize(raw1)
     assert n["message"]["tool_calls"] == [{"function": {"name": "get_price", "arguments": {"symbol": "A"}}}]
     assert n["total_duration"] == 7 and "created_at" not in n
+
+
+def test_cache_is_scoped_per_task(tmp_path):
+    """Same prompt, two tasks, two different replies (model noise across processes). Each task replays its own."""
+    p = tmp_path / "c.jsonl.gz"
+    replies = iter([reply("first"), reply("second")])
+    rec = agent.CachedChat(lambda m, t: next(replies), p, "record", "m", {})
+    msgs = [{"role": "user", "content": "same"}]
+    rec.scope = "task0001"
+    a = rec(msgs, [])
+    rec.scope = "task0002"
+    b = rec(msgs, [])
+    rec.save()
+    rep = agent.CachedChat(None, p, "replay", "m", {})
+    rep.scope = "task0001"
+    assert rep(msgs, []) == a
+    rep.scope = "task0002"
+    assert rep(msgs, []) == b and a != b

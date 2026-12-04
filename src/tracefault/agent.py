@@ -326,6 +326,9 @@ class CachedChat:
     model: str
     options: dict
     store: dict[str, dict] = field(default_factory=dict)
+    scope: str = (
+        ""  # the task id. Replies are cached per task: the same prompt in two tasks can get two replies
+    )
 
     def __post_init__(self) -> None:
         self.path = Path(self.path)
@@ -336,7 +339,7 @@ class CachedChat:
                     self.store[row["k"]] = row["r"]
 
     def key(self, messages: list[dict], tools: list[dict]) -> str:
-        blob = json.dumps([self.model, self.options, messages, tools], sort_keys=True)
+        blob = json.dumps([self.scope, self.model, self.options, messages, tools], sort_keys=True)
         return hashlib.sha256(blob.encode()).hexdigest()
 
     def __call__(self, messages: list[dict], tools: list[dict]) -> dict:
