@@ -8,7 +8,7 @@
 
 ![A real terminal session: replay a recorded run offline, then scan it](docs/demo.svg)
 
-The session above is captured output, made by `scripts/make_demo_svg.py`. tracefault reads agent traces and finds the runs that went wrong, and why. It looks for eight failure types, groups the failures by signature and writes a static HTML report. `tracefault scan` exits with code 1 when it finds a failure, so it can gate a CI job.
+The session above is captured output, made by `scripts/make_demo_svg.py`. tracefault reads agent traces and finds the runs that went wrong, and why. It looks for eight failure types, groups the failures by signature and writes a static HTML report. `tracefault scan` exits with code 1 when it finds a failure, so it can gate a CI job. On real traces from small open models and a public dataset the detectors are noisy, and the results section below shows where.
 
 ## The problem
 
@@ -87,7 +87,10 @@ Two labelers read 160 real runs (80 recorded, 80 public) without seeing any dete
 Clean runs flagged by any detector, all lanes: 16/120 = 13.3% (8.4 to 20.6). By lane: recorded 0/68 = 0.0% (0.0 to 5.3), public 16/52 = 30.8% (19.9 to 44.3). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 35/40 = 87.5% (73.9 to 94.5).
 <!-- /gen:labels -->
 
-On real traces the detectors raise far more false alarms than the scripted checks below show, and the clean-run line above is the number to compare. Where they differ, and why:
+On real traces the detectors raise far more false alarms than the scripted checks below show, and the clean-run line above is the number to compare.
+
+### Why the numbers differ, with three example traces
+
 
 - **`repeated_calls` false alarms on public runs.** Run R017 scrolls the same file view three times with identical arguments. That is normal navigation for that agent and the run resolved its task. The rule cannot tell polling from being stuck.
 - **`context_overflow` misses.** Run R004 ended with the dataset's own `exit_context` status, which the labelers could see, so they marked it. The trace declares no context limit, so the detector, which needs a limit or a `length` finish, stayed quiet. Add `tracefault.context_limit` to the root span and it can fire.

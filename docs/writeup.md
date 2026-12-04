@@ -26,12 +26,12 @@ That agreement is flattering and we know why. Both labelers are the same model, 
 
 Against those labels, the picture is mixed, and [the table is in the results file](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json).
 
-- **timeout** held up: 10 of 11 flags were right and it caught 10 of 12 real timeouts.
-- **repeated_calls** never missed (12 of 12) but only 12 of 29 flags were right. Agents scroll and re-run tests on purpose, and the rule cannot tell that from being stuck.
-- **tool_error_loop** was right on 4 of 19 flags and found 4 of 7 loops.
-- **unknown_tool** was wrong on all 12 flags. The public traces record shell commands, and the converter reads the first word as a tool name, so `curl` and `sudo` look like tools that do not exist.
-- **context_overflow** found 0 of 24 runs the labelers marked. Those traces declare no context limit, and the rule needs one. The labelers leaned on the harness exit status, so this miss is real but the labels were not independent of that field.
-- **budget_exhaustion** raised 4 flags the labelers did not. The detector sums tokens across calls and the labelers did not. We checked one of the four, which is a plain case of the sum passing the budget, and kept the labels as they were.
+- **[timeout](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json)** held up: 10 of 11 flags were right and it caught 10 of 12 real timeouts.
+- **[repeated_calls](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json)** never missed (12 of 12) but only 12 of 29 flags were right. Agents scroll and re-run tests on purpose, and the rule cannot tell that from being stuck.
+- **[tool_error_loop](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json)** was right on 4 of 19 flags and found 4 of 7 loops.
+- **[unknown_tool](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json)** was wrong on all 12 flags. The public traces record shell commands, and the converter reads the first word as a tool name, so `curl` and `sudo` look like tools that do not exist.
+- **[context_overflow](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json)** found 0 of 24 runs the labelers marked. Those traces declare no context limit, and the rule needs one. The labelers leaned on the harness exit status, so this miss is real but the labels were not independent of that field.
+- **[budget_exhaustion](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json)** raised 4 flags the labelers did not. The detector sums tokens across calls and the labelers did not. We checked one of the four, which is a plain case of the sum passing the budget, and kept the labels as they were.
 
 The clean-run false alarm rate depends on the lane. [None of 68 clean recorded runs were flagged, and 16 of 52 clean public runs were](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json), against [6 of 400 on the scripted benchmark](https://github.com/shreyas-tech7/tracefault/blob/main/results/final-seed2026.json). The public lane shows how much the scripted number flatters the rules.
 

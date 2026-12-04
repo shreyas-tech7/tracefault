@@ -30,7 +30,7 @@ tracefault scan traces/*.jsonl --baseline baseline.json
     files: traces/*.jsonl
 ```
 
-The action writes a markdown summary to the job page. See `action.yml` for the inputs.
+The action writes a markdown summary to the job page. See `action.yml` for the inputs. Once `v0.2.0` is released, pin the action to that tag or to a commit SHA instead of `@main`.
 
 ## What your traces need
 
