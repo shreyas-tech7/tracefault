@@ -4,5 +4,7 @@ title = "tracefault"
 useDefault = true
 
 [allowlist]
-description = "The generic key rule matches the token-count attribute name in the SWE-agent converter."
-paths = ['''src/tracefault/public\.py''', '''mutants/.*''']
+description = "The generic key rule matches the token-count attribute name in the SWE-agent converter, and a build folder committed once by mistake."
+paths = ['''mutants/.*''']
+regexTarget = "line"
+regexes = ['''tracefault\.tokens''']

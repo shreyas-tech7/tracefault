@@ -93,6 +93,13 @@ def run_shard(
     return meta
 
 
+def _own(src: Path, kind: str, s: str, ext: str) -> list[Path]:
+    """Shard files of exactly this model slug. A plain `kind-slug-*` glob would also match a model whose
+    slug starts with this one, such as `qwen2.5:3b-instruct` next to `qwen2.5:3b`."""
+    pat = re.compile(rf"{kind}-{re.escape(s)}-\d+\.{re.escape(ext)}")
+    return sorted(q for q in src.rglob(f"{kind}-{s}-*.{ext}") if pat.fullmatch(q.name))
+
+
 def merge(src: str | Path, dest: str | Path, req: dict[str, Any]) -> dict[str, Any]:
     """Join shard outputs: one gzipped trace file and one cache per model, plus meta.json."""
     src, dest = Path(src), Path(dest)
@@ -101,10 +108,10 @@ def merge(src: str | Path, dest: str | Path, req: dict[str, Any]) -> dict[str, A
     for model in req["models"]:
         s = slug(model)
         lines: list[str] = []
-        for p in sorted(src.rglob(f"traces-{s}-*.jsonl")):
+        for p in _own(src, "traces", s, "jsonl"):
             lines += [ln for ln in p.read_text().splitlines() if ln]
         cache: dict[str, str] = {}
-        for p in sorted(src.rglob(f"cache-{s}-*.jsonl.gz")):
+        for p in _own(src, "cache", s, "jsonl.gz"):
             with gzip.open(p, "rt") as f:
                 for ln in f:
                     cache[json.loads(ln)["k"]] = ln.rstrip("\n")
@@ -112,7 +119,7 @@ def merge(src: str | Path, dest: str | Path, req: dict[str, Any]) -> dict[str, A
             f.write("".join(ln + "\n" for ln in lines))
         with gzip.open(dest / f"cache-{s}.jsonl.gz", "wt") as f:
             f.write("".join(cache[k] + "\n" for k in sorted(cache)))
-        digests = {json.loads(p.read_text()).get("digest") for p in src.rglob(f"meta-{s}-*.json")}
+        digests = {json.loads(p.read_text()).get("digest") for p in _own(src, "meta", s, "json")}
         models[model] = {
             "traces": len({json.loads(ln)["trace_id"] for ln in lines}),
             "digest": sorted(d for d in digests if d),

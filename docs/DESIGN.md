@@ -35,11 +35,11 @@ The real lane has two sources:
 
 ## Labels that cannot cheat
 
-`label.py` renders a trace for a human or model reader without any detector output, and without the dataset's outcome flag. Two labelers read each run alone. A third settles disagreements. `realeval.py` then scores the detectors against those labels and, separately, checks flagged runs against the dataset's resolved flag, which no labeler saw. Gold labels never come from detector output or from the model under test.
+`label.py` renders a trace for a human or model reader without any detector output and without the dataset's resolved flag. It does show the harness exit status, so the context-overflow labels lean on that field. Two labelers read each run alone. A third settles disagreements. `realeval.py` then scores the detectors against those labels and, separately, checks flagged runs against the dataset's resolved flag, which no labeler saw. The resolved flag is the independent check. The exit status is not. Gold labels never come from detector output or from the model under test.
 
 ## Choices worth knowing
 
 - **Static report, no server.** The report is one HTML file with inline SVG and no script, so it opens from an email or a CI artifact. All trace text is escaped.
 - **Exit code 1 on a finding.** That makes the CLI a CI gate. `--fail-on` narrows it, `--baseline` accepts known findings.
-- **Signature clustering, not embeddings.** A comparison on real runs (see the results page) showed embeddings did not beat the signature, so no model download is needed.
+- **Signature clustering, not embeddings.** A comparison on real runs (see the results page) showed no measurable gain from embeddings on a weak test, so no model download is needed.
 - **Every README number comes from a file under `results/`.** `tracefault readme` writes the blocks, and a test fails if a number is typed by hand.

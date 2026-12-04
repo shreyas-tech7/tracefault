@@ -62,3 +62,20 @@ def test_action_file_shape():
     text = (ROOT / "action.yml").read_text()
     assert "using: composite" in text and "GITHUB_STEP_SUMMARY" in text
     assert "tracefault scan" in text and "inputs:" in text
+
+
+def test_gzip_corrupt_mid_stream_is_an_input_error(tmp_path):
+    """Broken case: a valid gzip header followed by a damaged deflate stream raised zlib.error.
+    That printed a traceback and exited 1, which CI reads as 'a run failed'. It must exit 2."""
+    import gzip
+    import random
+
+    from tracefault.cli import main
+
+    data = bytearray(gzip.compress(b'{"trace_id":"t","span_id":"s","start":0,"end":1}\n' * 400))
+    rng = random.Random(3)  # noqa: S311  fixed corruption, reproducible
+    for i in range(20, 60):
+        data[i] = rng.randrange(256)
+    f = tmp_path / "bad.jsonl.gz"
+    f.write_bytes(bytes(data))
+    assert main(["scan", str(f), "-q"]) == 2

@@ -14,5 +14,5 @@ Only the owner can do these. Do them in order. Replace `BRANCH` with `claude/tra
 10. **Decide on the help-wanted issues.** [#5](https://github.com/shreyas-tech7/tracefault/issues/5), [#6](https://github.com/shreyas-tech7/tracefault/issues/6), [#7](https://github.com/shreyas-tech7/tracefault/issues/7) and the good first issue [#8](https://github.com/shreyas-tech7/tracefault/issues/8) were opened from [PROPOSALS.md](PROPOSALS.md).
 11. Optional: add free provider keys as repository secrets if you want to run other models. Nothing in this repo needs one.
 12. Optional: list the Action on the GitHub Marketplace (Release page, "Publish this Action").
-13. Decide whether `docs/build/BUILD_PROMPT.md` and `docs/build/v2/UPGRADE_PROMPT.md` stay public.
+13. Decide whether `docs/build/BUILD_PROMPT.md` and `docs/build/v2/UPGRADE_PROMPT.md` stay public. `docs/build/BUILD_PROMPT.md` and the files in `docs/build/v1/` still contain a first name from the v1 build. They are frozen history, so I did not edit them. Remove the name or the files if you want none anywhere.
 14. Run `gitleaks detect --redact` on a fresh clone. The build session scanned the full history with gitleaks 8.18.4, found only false positives (see `docs/build/v2/DECISIONS.md`), and could not run the newer `gitleaks git` command.

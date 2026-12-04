@@ -13,10 +13,12 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   fetch:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -41,7 +43,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/public/sample.jsonl.gz data/public/meta.json data/public/status.json
+          for f in data/public/sample.jsonl.gz data/public/meta.json data/public/status.json; do [ -e "$f" ] && git add "$f"; done
           git commit -m "fetch: public sample" || exit 0
           AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
           git -c "http.extraheader=$AUTH" pull --rebase origin "$BRANCH"

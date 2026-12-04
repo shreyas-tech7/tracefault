@@ -8,7 +8,7 @@
     "commit": "411a6f9"
   },
   "v0.2": {
-    "tests": 200,
+    "tests": 220,
     "coverage_pct": 91,
     "mypy_strict": "clean",
     "mutation_score": 0.9444,

@@ -199,9 +199,19 @@ def _record_traces(root: Path) -> list[Any]:
     from .convert import parse_text
 
     out = []
+    seen: dict[str, Path] = {}
     for p in sorted(root.glob("results/record/*/traces-*.jsonl.gz")):
         with gzip.open(p, "rt") as f:
-            out += parse_text(f.read(), str(p), "jsonl")
+            got = parse_text(f.read(), str(p), "jsonl")
+        for t in got:
+            if t.trace_id in seen and seen[t.trace_id].parent != p.parent:
+                # Trace ids hash model and task id only, so a second run of the same model and seed
+                # reuses them. Labels are keyed by trace id, so refuse rather than rebind them.
+                raise InputError(
+                    f"trace id {t.trace_id[:12]} is in two record runs: {seen[t.trace_id].parent.name} and {p.parent.name}"
+                )
+            seen[t.trace_id] = p
+        out += got
     return out
 
 

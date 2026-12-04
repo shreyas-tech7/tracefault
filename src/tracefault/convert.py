@@ -14,6 +14,7 @@ from __future__ import annotations
 import gzip
 import json
 import math
+import zlib
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -267,7 +268,7 @@ def load(path: str | Path, fmt: str = "auto") -> list[Trace]:
                 raise InputError(f"{p}: more than {MAX_BYTES // 2**20} MB after decompression")
         else:
             text = p.read_text(encoding="utf-8")
-    except (OSError, EOFError, UnicodeDecodeError) as e:
+    except (OSError, EOFError, UnicodeDecodeError, zlib.error) as e:
         raise InputError(f"{p}: cannot read ({e.__class__.__name__})") from e
     return parse_text(text, str(p), fmt)
 

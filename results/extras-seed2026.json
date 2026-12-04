@@ -485,7 +485,7 @@
       "tool_error_loop.min_errors": 3,
       "wrong_tool.min_offtask": 2
     },
-    "tool": "tracefault 0.1.0rc1"
+    "tool": "tracefault 0.2.0"
   },
   "span_level": {
     "repeated_calls": {

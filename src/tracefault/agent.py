@@ -18,6 +18,7 @@ import hashlib
 import json
 import random
 import urllib.request
+import warnings
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -161,8 +162,10 @@ def _calc(expr: Any) -> str:
     if not s or "**" in s or any(c not in "0123456789+-*/(). " for c in s) or len(s) > 40:
         return "error: bad expression"
     try:
-        return str(eval(s, {"__builtins__": {}}, {}))  # noqa: S307  charset-checked arithmetic only
-    except (SyntaxError, ZeroDivisionError, ValueError):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # `2(3+4)` warns before it fails
+            return str(eval(s, {"__builtins__": {}}, {}))  # noqa: S307  charset-checked arithmetic only
+    except (ArithmeticError, SyntaxError, ValueError, TypeError):
         return "error: bad expression"
 
 

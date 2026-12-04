@@ -3,7 +3,7 @@
 [![CI](https://github.com/shreyas-tech7/tracefault/actions/workflows/ci.yml/badge.svg)](https://github.com/shreyas-tech7/tracefault/actions/workflows/ci.yml)
 
 <!-- gen:status -->
-**Status:** v0.2.0. Real-model numbers come from `results/real-eval.json` and `results/record-summary.json`. Scripted numbers come from `results/final-seed2026.json` (2026-11-21, none (rule detectors, synthetic traces), seed 2026).
+**Status:** v0.2.0. Real-model numbers come from `results/real-eval.json` and `results/record-summary.json`. Scripted numbers come from `results/final-seed2026.json` (2026-12-04, none (rule detectors, synthetic traces), seed 2026).
 <!-- /gen:status -->
 
 ![A real terminal session: replay a recorded run offline, then scan it](docs/demo.svg)
@@ -63,7 +63,7 @@ Run `r3-persistent-2026-12-04` of 2026-12-04. Lane: real models on a CPU in GitH
 | llama3-2-3b | 150 | 16/150 = 10.7% (6.7 to 16.6) | timeout 13, tool_error_loop 3 |
 | qwen2-5-3b | 150 | 37/150 = 24.7% (18.5 to 32.1) | budget_exhaustion 10, repeated_calls 20, timeout 28, tool_error_loop 4 |
 
-File `results/record-summary.json`. Every trace replays byte for byte from the committed cache, offline.
+File `results/record-summary.json`. Every trace replays span for span from the committed cache, offline.
 <!-- /gen:realhead -->
 
 Two lanes, kept apart. The **record lane** is tasks run by real models through a seeded fake tool server, so faults appear when the model meets errors, hangs and junk. The **public lane** is `nebius/SWE-agent-trajectories`, an open dataset of real agent runs (CC BY 4.0, see [docs/DATA.md](docs/DATA.md)).
@@ -71,7 +71,7 @@ Two lanes, kept apart. The **record lane** is tasks run by real models through a
 ### How well do the detectors agree with careful readers?
 
 <!-- gen:labels -->
-Two labelers read 160 real runs (80 recorded, 80 public) without seeing any detector output, then an adjudicator settled the 6 runs they disagreed on. Any-failure kappa 0.98, exact label-set agreement 96.2%. Both labelers are the same model, so their errors are correlated and the agreement is optimistic. Labels are in `evals/cases.jsonl`, results in `results/real-eval.json`, agreement in `results/label-agreement.json`. Run of 2026-12-04.
+Two labelers read 160 real runs (80 recorded, 80 public) without seeing any detector output, then an adjudicator settled the 6 runs they disagreed on. Any-failure kappa 0.98, exact label-set agreement 96.2%. Both labelers are the same model, so their errors are correlated and the agreement is optimistic. Labelers saw each run's harness exit status (for public runs this includes `exit_context`) but never the dataset's resolved flag. Labels are in `evals/cases.jsonl`, results in `results/real-eval.json`, agreement in `results/label-agreement.json`. Run of 2026-12-04.
 
 | Detector | Precision vs blind labels | Recall vs blind labels | Label agreement (kappa) |
 | --- | --- | --- | --- |
@@ -84,14 +84,14 @@ Two labelers read 160 real runs (80 recorded, 80 public) without seeing any dete
 | call to a tool that does not exist | 0/12 = 0.0% (0.0 to 24.3) | none | 0.00 |
 | handoff drops a required field | none | none | 1.00 |
 
-Clean runs flagged by any detector: 16/120 = 13.3% (8.4 to 20.6). Failing runs flagged: 35/40 = 87.5% (73.9 to 94.5).
+Clean runs flagged by any detector, all lanes: 16/120 = 13.3% (8.4 to 20.6). By lane: recorded 0/68 = 0.0% (0.0 to 5.3), public 16/52 = 30.8% (19.9 to 44.3). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 35/40 = 87.5% (73.9 to 94.5).
 <!-- /gen:labels -->
 
 On real traces the detectors raise far more false alarms than the scripted checks below show, and the clean-run line above is the number to compare. Where they differ, and why:
 
 - **`repeated_calls` false alarms on public runs.** Run R017 scrolls the same file view three times with identical arguments. That is normal navigation for that agent and the run resolved its task. The rule cannot tell polling from being stuck.
-- **`context_overflow` misses.** Run R004 ended with the dataset's own `exit_context` status, so the labelers marked it. The trace declares no context limit, so the detector, which needs a limit or a `length` finish, stayed quiet. Add `tracefault.context_limit` to the root span and it can fire.
-- **`budget_exhaustion` "false alarms" on recorded runs.** Run R088 used 11,951 input and output tokens against a 6,000 token budget, and the detector said so. The labelers did not add tokens across calls, so they did not mark it. The labels are kept as they were. The mismatch is an arithmetic limit of human-style labeling, not a detector bug.
+- **`context_overflow` misses.** Run R004 ended with the dataset's own `exit_context` status, which the labelers could see, so they marked it. The trace declares no context limit, so the detector, which needs a limit or a `length` finish, stayed quiet. Add `tracefault.context_limit` to the root span and it can fire.
+- **`budget_exhaustion` "false alarms" on recorded runs.** Run R088 used 11,951 input and output tokens against a 6,000 token budget, and the detector said so. The labelers did not add tokens across calls, so they did not mark it. The labels are kept as they were. Whether re-sent input tokens should count toward a budget is a definition choice, and the other three flags were not checked one by one.
 
 ### Do flagged runs fail more often?
 
@@ -103,7 +103,7 @@ The public dataset (300 agent runs) records whether each run resolved its task. 
 | Flagged by tracefault | 12/157 = 7.6% (4.4 to 12.9) |
 | Not flagged | 43/143 = 30.1% (23.2 to 38.0) |
 
-The dataset reports 8 runs that ended by exhausting context. `context_overflow` fired on 0 of them, because these traces declare no context limit. Source file `results/real-eval.json`.
+The dataset reports 85 runs that ended by exhausting context. `context_overflow` fired on 0 of them, because these traces declare no context limit. Source file `results/real-eval.json`.
 <!-- /gen:outside -->
 
 Flagged runs resolve far less often. This is an association, not proof that each flag is right. Long runs trip more detectors and also resolve less often, and the noisy detectors (repeated calls, tool error loop, unknown tool) supply many of the flags.
@@ -111,7 +111,7 @@ Flagged runs resolve far less often. This is an association, not proof that each
 ### Grouping failures
 
 <!-- gen:embed -->
-Cluster purity against the labels on 75 flagged real runs, run e2 of 2026-12-04, embedding model BAAI/bge-small-en-v1.5 (`results/embed-compare.json`).
+Cluster purity against the labels on 75 detector findings from real runs (several runs give more than one finding), run e2 of 2026-12-04, embedding model BAAI/bge-small-en-v1.5 (`results/embed-compare.json`).
 
 | Method | Clusters | Purity, 95% CI |
 | --- | --- | --- |
@@ -119,8 +119,9 @@ Cluster purity against the labels on 75 flagged real runs, run e2 of 2026-12-04,
 | Embedding | 61 | 71/75 = 94.7% (87.1 to 97.9) |
 | Group by detector type | 5 | 58/75 = 77.3% (66.7 to 85.3) |
 | Embedding, same cluster count | 5 | 49/75 = 65.3% (54.1 to 75.1) |
+| One cluster (always the most common label) | 1 | 49/75 = 65.3% (54.1 to 75.1) |
 
-Signature clusters are mostly singletons here (54 of 61), so high purity at that count says little. At five clusters the embedding is worse than grouping by detector type. Embeddings are not shipped.
+Signature clusters are mostly singletons here (54 of 61), so high purity at that count says little, and the signature contains the failure type, which makes its score close to circular. At that count signature and embedding intervals overlap completely. At five clusters the embedding scores no better than putting everything in one cluster and is below grouping by detector type. The honest reading is no measurable difference from a weak test. Embeddings are not shipped because they added a download and showed no gain.
 <!-- /gen:embed -->
 
 ## Scripted harness checks
@@ -134,7 +135,7 @@ Two generator settings shape these numbers. Clean traces spend up to 97 percent 
 <!-- /gen:noise -->
 
 <!-- gen:results -->
-Run of 2026-11-21, model: none (rule detectors, synthetic traces), held-out seed 2026, file `results/final-seed2026.json`.
+Run of 2026-12-04, model: none (rule detectors, synthetic traces), held-out seed 2026, file `results/final-seed2026.json`.
 1600 traces: 1200 with one planted failure (150 per type) and 400 clean. Thresholds were tuned on seed 1 only (`results/tune-seed1.json`).
 
 | Failure (planted by the generator) | Precision, 95% CI | Recall, 95% CI | TP / FP / FN |
@@ -184,7 +185,7 @@ Measured 2026-12-04 by `scripts/quality.py`, file `results/quality.json`.
 
 | Signal | v0.1.0-rc1 | This release |
 | --- | --- | --- |
-| Tests | 131 | 200 |
+| Tests | 131 | 220 |
 | Line coverage | 94% | 91% |
 | `mypy --strict` | not run | clean |
 | Mutation score (loop and repeated-call detectors) | not run | 94.4% of 54 mutants |
@@ -195,7 +196,7 @@ Measured 2026-12-04 by `scripts/quality.py`, file `results/quality.json`.
 
 <!-- gen:cost -->
 Cost per task: $0.00. tracefault calls no model and no API.
-The held-out bench (1600 traces, both converters, eight detectors and clustering) took 0.83 s on 1 core of an Intel(R) Xeon(R) Processor @ 2.10GHz (pinned with `taskset -c 0`), Python 3.11.18, on 2026-11-21. That is about 0.52 ms per trace.
+The held-out bench (1600 traces, both converters, eight detectors and clustering) took 0.7 s on 1 core of an Intel(R) Xeon(R) Processor @ 2.30GHz (pinned with `taskset -c 0`), Python 3.11.18, on 2026-12-04. That is about 0.44 ms per trace.
 <!-- /gen:cost -->
 
 ## Run it in 10 minutes
@@ -243,7 +244,7 @@ A results page that opens from disk is in [docs/index.html](docs/index.html). An
 - The benchmark failures come from a generator. The rules and the generator share assumptions, so these numbers are an upper bound for traces that look like the generated ones.
 - Several detectors need limits that most tracers do not record today. Without `tracefault.tools.allowed`, the wrong tool detector skips the trace.
 - The OTel GenAI conventions are at Development status. Field names can change. The pin is below the rules table.
-- Signature clustering splits failures that differ only in tool names. Clustering with small embeddings was measured and did not beat signatures, so it is not shipped.
+- Signature clustering splits failures that differ only in tool names. Clustering with small embeddings was measured and showed no gain over signatures on a weak test, so it is not shipped.
 - Cost needs a price table you pass with `--prices`. tracefault ships no prices, because prices change.
 - No server, no live ingestion, no database and no LLM judge. That is by design.
 

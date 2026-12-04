@@ -38,3 +38,11 @@ If the REST call to open issues is refused, the same text is in docs/ISSUES.md.
 ## Interview test range
 
 `test_interview_qa_has_the_v1_and_v2_questions` allowed 12 to 20 questions. v0.2 adds seven answers (the brief asks for at least five), so the range is 20 to 30. The check that the page has real questions is unchanged.
+
+## Reviewer findings and what I did
+
+An independent reviewer read the branch. Fixed: a corrupt gzip now exits 2 (it exited 1), the context-exhausted count now matches every status that contains `exit_context` (85 runs, not 8), `_calc` survives `2(3+4)`, file globs no longer mix models with a shared name prefix, a second record run that reuses trace ids now raises instead of rebinding labels, per-lane clean-run rates are shown, the embedding result is worded as "no measurable gain on a weak test" with the one-cluster baseline added, stale tool stamps and quality numbers were refreshed, `.coverage` is untracked, `embed.yml` and `fetch-data.yml` only get `contents: write` at job level and skip `git add` for missing files, and the gitleaks allowlist is narrowed to the one line pattern.
+
+Reworded, not relabeled: the labelers saw the harness `exit_status`, so the context-overflow labels lean on a field the outside check also uses. The README, design page, write-up and interview answers now say so. Only the dataset's resolved flag is independent. Relabeling blind to exit status would need a new labeling round.
+
+Not changed: trace ids still hash model and task id only, because changing them would break `evals/cases.jsonl`. The new guard turns the collision into an error. Ollama's installer still runs through `curl | sh` in `record.yml` on a throwaway runner. Names left in v1 history files are an owner decision (HUMAN_STEPS 13). The scripted-lane `tool` stamps are 0.2.0 after the re-run.

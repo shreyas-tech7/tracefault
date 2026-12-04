@@ -82,3 +82,26 @@ def test_empty_merge_writes_loadable_files(tmp_path):
     record.merge(tmp_path / "raw", tmp_path / "out", REQ)
     assert gzip.open(tmp_path / "out" / "traces-m-1b.jsonl.gz", "rt").read() == ""
     assert agent.CachedChat(None, tmp_path / "out" / "cache-m-1b.jsonl.gz", "replay", "m:1b", {}).store == {}
+
+
+def test_merge_does_not_mix_models_that_share_a_prefix(tmp_path):
+    """Broken case: `qwen2.5:3b-instruct` shares the file prefix of `qwen2.5:3b`."""
+    import gzip
+
+    from tracefault import record
+
+    a, b = record.slug("qwen2.5:3b"), record.slug("qwen2.5:3b-instruct")
+    src = tmp_path / "in"
+    src.mkdir()
+    line = '{"trace_id":"%s","span_id":"s","start":0,"end":1}\n'
+    (src / f"traces-{a}-0.jsonl").write_text(line % "t_a")
+    (src / f"traces-{b}-0.jsonl").write_text(line % "t_b")
+    for s, key in ((a, "ka"), (b, "kb")):
+        with gzip.open(src / f"cache-{s}-0.jsonl.gz", "wt") as f:
+            f.write(json.dumps({"k": key}) + "\n")
+        (src / f"meta-{s}-0.json").write_text(json.dumps({"digest": "d_" + key}))
+    req = {**record.DEFAULT, "models": ["qwen2.5:3b"], "run_id": "x"}
+    meta = record.merge(src, tmp_path / "out", req)
+    assert meta["models"]["qwen2.5:3b"] == {"traces": 1, "digest": ["d_ka"]}
+    assert "t_b" not in gzip.open(tmp_path / "out" / f"traces-{a}.jsonl.gz", "rt").read()
+    assert "kb" not in gzip.open(tmp_path / "out" / f"cache-{a}.jsonl.gz", "rt").read()

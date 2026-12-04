@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from .bench import wilson
 from .generate import CLEAN_SPEND_MAX, MISSING_P
 from .model import OTEL_VERSION
 
@@ -98,7 +99,7 @@ def real_blocks(root: Path) -> dict[str, str]:
     for tag, m in rec["models"].items():
         kinds = ", ".join(f"{k} {v}" for k, v in m["by_type"].items())
         lines.append(f"| {tag} | {m['traces']} | {_ci(m['rate'])} | {kinds} |")
-    lines += ["", f"File `{RECSUM}`. Every trace replays byte for byte from the committed cache, offline."]
+    lines += ["", f"File `{RECSUM}`. Every trace replays span for span from the committed cache, offline."]
     realhead = "\n".join(lines)
 
     t = ev["all"]["by_type"]
@@ -116,12 +117,15 @@ def real_blocks(root: Path) -> dict[str, str]:
             "without seeing any detector output, then an adjudicator settled the "
             f"{agree['disagreements']} runs they disagreed on. Any-failure kappa {qa['any']['kappa']:.2f}, "
             f"exact label-set agreement {100 * qa['exact']['agree']:.1f}%. Both labelers are the same model, so their "
-            "errors are correlated and the agreement is optimistic. Labels are in `evals/cases.jsonl`, "
+            "errors are correlated and the agreement is optimistic. Labelers saw each run's harness exit status "
+            "(for public runs this includes `exit_context`) but never the dataset's resolved flag. Labels are in `evals/cases.jsonl`, "
             f"results in `{REAL}`, agreement in `{AGREE}`. Run of {ev['meta']['date']}.",
             "",
             *rows,
             "",
-            f"Clean runs flagged by any detector: {_ci(ev['all']['clean_flagged'])}. "
+            f"Clean runs flagged by any detector, all lanes: {_ci(ev['all']['clean_flagged'])}. "
+            f"By lane: recorded {_ci(ev['record']['clean_flagged'])}, public {_ci(ev['public']['clean_flagged'])}. "
+            "The all-lane figure depends on the sample mix, so read the lanes separately. "
             f"Failing runs flagged: {_ci(ev['all']['faulty_flagged'])}.",
         ]
     )
@@ -144,9 +148,13 @@ def real_blocks(root: Path) -> dict[str, str]:
     )
 
     sig, ety, cov = emb["signature"], emb["embedding"], emb["coarse"]
+    top = max(emb["gold"].values())
+    blo, bhi = wilson(top, emb["n"])
+    base = {"k": top, "n": emb["n"], "rate": top / emb["n"], "lo": blo, "hi": bhi}
     embed = "\n".join(
         [
-            f"Cluster purity against the labels on {emb['n']} flagged real runs, run {emb['meta']['embed_id']} of "
+            f"Cluster purity against the labels on {emb['n']} detector findings from real runs (several runs give "
+            f"more than one finding), run {emb['meta']['embed_id']} of "
             f"{emb['meta']['date']}, embedding model {emb['meta']['model']} (`{EMBED}`).",
             "",
             "| Method | Clusters | Purity, 95% CI |",
@@ -156,10 +164,14 @@ def real_blocks(root: Path) -> dict[str, str]:
             f"| Group by detector type | {cov['by_detector_type']['clusters']} | {_ci(cov['by_detector_type']['purity'])} |",
             f"| Embedding, same cluster count | {cov['embedding_same_k_as_types']['clusters']} | "
             f"{_ci(cov['embedding_same_k_as_types']['purity'])} |",
+            f"| One cluster (always the most common label) | 1 | {_ci(base)} |",
             "",
             f"Signature clusters are mostly singletons here ({sig['singleton_clusters']} of {sig['clusters']}), "
-            "so high purity at that count says little. At five clusters the embedding is worse than grouping by "
-            "detector type. Embeddings are not shipped.",
+            "so high purity at that count says little, and the signature contains the failure type, which makes "
+            "its score close to circular. At that count signature and embedding intervals overlap completely. "
+            "At five clusters the embedding scores no better than putting everything in one cluster and is below "
+            "grouping by detector type. The honest reading is no measurable difference from a weak test. "
+            "Embeddings are not shipped because they added a download and showed no gain.",
         ]
     )
 

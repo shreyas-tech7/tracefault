@@ -63,7 +63,7 @@
       "ls results/embed*.json"
     ],
     "passes": true,
-    "evidence": "embed.yml ran on Actions (FastEmbed bge-small); results/embed-compare.json compares by purity; signature wins at equal cluster count."
+    "evidence": "embed.yml ran on Actions (FastEmbed bge-small); results/embed-compare.json compares by purity; no measurable gain from embeddings on a weak test."
   },
   {
     "id": "P07",
@@ -178,7 +178,7 @@
       "ls"
     ],
     "passes": true,
-    "evidence": "Root holds only allowed files plus action.yml, record/, embed/, evals/ (see DECISIONS.md); v1 notes in docs/build/v1; SECURITY.md, CITATION.cff, docs/ISSUES.md; issues 5 to 8 opened."
+    "evidence": "Root holds only allowed files plus action.yml, record/, embed/, evals/ (see DECISIONS.md); v1 notes in docs/build/v1 (frozen v1 history still holds a first name, owner decision); SECURITY.md, CITATION.cff, docs/ISSUES.md; issues 5 to 8 opened."
   },
   {
     "id": "S10",

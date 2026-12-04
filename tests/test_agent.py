@@ -192,3 +192,12 @@ def test_cache_is_scoped_per_task(tmp_path):
     assert rep(msgs, []) == a
     rep.scope = "task0002"
     assert rep(msgs, []) == b and a != b
+
+
+def test_calc_survives_juxtaposed_parentheses():
+    """Broken case: a model wrote `2(3+4)`. eval raised TypeError and killed the whole shard."""
+    from tracefault.agent import _calc
+
+    assert _calc("2(3+4)") == "error: bad expression"
+    assert _calc("(1)(2)") == "error: bad expression"
+    assert _calc("2*(3+4)") == "14"

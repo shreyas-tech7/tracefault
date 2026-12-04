@@ -123,7 +123,8 @@ def outside_check(traces: list[Trace], th: dict[str, Any]) -> dict[str, Any]:
        do not, how many resolved? A useful detector flags runs that fail more often.
     2. `exit_status` of `exit_context`: the agent harness says the run ended because the context
        was full. How many of those does `context_overflow` fire on?
-    Neither fact comes from this repo or from labelers.
+    Neither fact comes from this repo's detectors. The labelers did see `exit_status` in the rendered
+    run, so the second fact is not independent of the labels. `resolved` was never shown to anyone.
     """
     flagged = [t for t in traces if any(fn(t, th) for fn in DETECTORS.values())]
     ids = {t.trace_id for t in flagged}
@@ -132,9 +133,7 @@ def outside_check(traces: list[Trace], th: dict[str, Any]) -> dict[str, Any]:
     def res(ts: list[Trace]) -> dict[str, Any]:
         return {"resolved": rate(sum(bool(t.root.attrs.get("tracefault.resolved")) for t in ts), len(ts))}
 
-    ctx = [
-        t for t in traces if str(t.root.attrs.get("tracefault.exit_status", "")).startswith("exit_context")
-    ]
+    ctx = [t for t in traces if "exit_context" in str(t.root.attrs.get("tracefault.exit_status", ""))]
     return {
         "n": len(traces),
         "flagged": res(flagged),

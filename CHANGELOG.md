@@ -6,7 +6,7 @@
 - Public lane: converter for the SWE-agent trajectories dataset (CC BY 4.0), 300 runs sampled with a fixed seed.
 - Blind double labeling of 160 real runs with kappa, per-detector confusion tables with Wilson intervals, and an outside check against the dataset's own resolved flag (`label-prep`, `label-merge`, `evalreal`).
 - Span-level pointing accuracy and a multi-fault interference table (`bench-extras`).
-- Embedding vs signature clustering comparison. Embeddings did not win, so they are not shipped.
+- Embedding vs signature clustering comparison. Embeddings showed no measurable gain, so they are not shipped.
 - `--baseline`, `--write-baseline` and `--markdown` on `scan`, a composite GitHub Action (`action.yml`) with a job summary.
 - Engineering: `mypy --strict` clean, property tests with Hypothesis, mutation testing on the loop and repeated-call detectors, coverage floor in CI, wheel build and fresh-venv install smoke test.
 - Supply chain: all actions pinned by commit SHA, least-privilege tokens, CodeQL, OpenSSF Scorecard, Dependabot, pip-audit, zizmor and actionlint in CI, release workflow with optional trusted PyPI publishing.

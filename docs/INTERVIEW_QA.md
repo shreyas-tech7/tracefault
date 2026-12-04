@@ -3,14 +3,14 @@
 Each answer points at the code and the results in this repo.
 
 <!-- gen:qa -->
-Numbers from `results/final-seed2026.json` (seed 2026, 2026-11-21):
+Numbers from `results/final-seed2026.json` (seed 2026, 2026-12-04):
 
 - wrong tool recall: 93/150 = 62.0% (54.0 to 69.4), precision 93/96 = 96.9% (91.2 to 98.9)
 - repeated calls precision: 150/168 = 89.3% (83.7 to 93.1)
 - tool error loop precision: 150/154 = 97.4% (93.5 to 99.0)
 - clean traces flagged by any detector: 6/400 = 1.5% (0.7 to 3.2)
 - cluster purity: 1142/1172 = 97.4% (96.4 to 98.2) over 402 clusters
-- time per trace: about 0.52 ms on one core
+- time per trace: about 0.44 ms on one core
 <!-- /gen:qa -->
 
 <!-- gen:qareal -->
@@ -79,7 +79,7 @@ Three layers, kept apart in the README. The scripted numbers come from a generat
 The numbers block above has them. The same tool server produced very different failures for two models, so a detector that looks fine on one model can look different on another. Timeouts were the one clean win. `repeated_calls` never missed but raised many false alarms, and `unknown_tool` raised only false alarms on the public traces because the converter reads shell commands as tool names.
 
 **17. How did you check the detectors without checking them against themselves?**
-Gold labels never come from detector output or from the model under test. `label.py` renders each trace with no detector output and no outcome flag. Two labelers read each run alone. A third settles disagreements. Only then does `realeval.py` score the detectors. A test, `test_labels.py`, fails if a rendered sheet leaks a finding.
+Gold labels never come from detector output or from the model under test. `label.py` renders each trace with no detector output and no resolved flag. It does show the harness exit status, which I count as a weakness for the context-overflow labels. Two labelers read each run alone. A third settles disagreements. Only then does `realeval.py` score the detectors. A test, `test_labels.py`, fails if a rendered sheet leaks a finding.
 
 **18. What is the outside check and what does it prove?**
 The public dataset records whether each run resolved its task. Nobody and nothing in the pipeline saw that field. The numbers block shows that flagged runs resolve much less often than unflagged ones, with intervals that do not overlap. It proves an association. It does not prove each flag is right, because long runs trip more detectors and also resolve less often.
@@ -91,7 +91,7 @@ Replay was not deterministic. Recorded Ollama replies carry ids and timestamps, 
 Every `gen_ai.*` field is at Development status, so names can change without a deprecation period. `model.py` records the version the code was written against in `OTEL_VERSION`, and the README prints it. The real lane depends on this too: the agent and the public converter write `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result`. If upstream renames them, the converters and the detectors that read them change, and the pin tells you which version the code matches.
 
 **21. Why did embeddings not ship?**
-I measured them. FastEmbed with a small bge model grouped the labeled failures no better than the signature, and at five clusters it did worse than grouping by detector type. Shipping them would add a model download and a dependency for no gain. The numbers block shows the comparison.
+I measured them. FastEmbed with a small bge model scored the same as the signature within the intervals, and at five clusters it scored no better than one cluster holding everything. The test is weak, because the signature contains the failure type. Shipping embeddings would add a model download for no shown gain. The numbers block shows the comparison.
 
 **22. How do you know the tests test anything?**
 Mutation testing on the two detectors that count things: the numbers block gives the kill count. The survivors are equivalent mutants, changes in a default that cannot change any output, and `results/mutation.json` says why for each. I also keep property tests with Hypothesis for the converters and the detectors, and `mypy --strict` runs in CI.

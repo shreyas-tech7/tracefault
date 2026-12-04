@@ -11,11 +11,11 @@ Run `r3-persistent-2026-12-04` of 2026-12-04. Lane: real models on a CPU in GitH
 | llama3-2-3b | 150 | 16/150 = 10.7% (6.7 to 16.6) | timeout 13, tool_error_loop 3 |
 | qwen2-5-3b | 150 | 37/150 = 24.7% (18.5 to 32.1) | budget_exhaustion 10, repeated_calls 20, timeout 28, tool_error_loop 4 |
 
-File `results/record-summary.json`. Every trace replays byte for byte from the committed cache, offline.
+File `results/record-summary.json`. Every trace replays span for span from the committed cache, offline.
 
 ## Agreement with blind labels
 
-Two labelers read 160 real runs (80 recorded, 80 public) without seeing any detector output, then an adjudicator settled the 6 runs they disagreed on. Any-failure kappa 0.98, exact label-set agreement 96.2%. Both labelers are the same model, so their errors are correlated and the agreement is optimistic. Labels are in `evals/cases.jsonl`, results in `results/real-eval.json`, agreement in `results/label-agreement.json`. Run of 2026-12-04.
+Two labelers read 160 real runs (80 recorded, 80 public) without seeing any detector output, then an adjudicator settled the 6 runs they disagreed on. Any-failure kappa 0.98, exact label-set agreement 96.2%. Both labelers are the same model, so their errors are correlated and the agreement is optimistic. Labelers saw each run's harness exit status (for public runs this includes `exit_context`) but never the dataset's resolved flag. Labels are in `evals/cases.jsonl`, results in `results/real-eval.json`, agreement in `results/label-agreement.json`. Run of 2026-12-04.
 
 | Detector | Precision vs blind labels | Recall vs blind labels | Label agreement (kappa) |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Two labelers read 160 real runs (80 recorded, 80 public) without seeing any dete
 | call to a tool that does not exist | 0/12 = 0.0% (0.0 to 24.3) | none | 0.00 |
 | handoff drops a required field | none | none | 1.00 |
 
-Clean runs flagged by any detector: 16/120 = 13.3% (8.4 to 20.6). Failing runs flagged: 35/40 = 87.5% (73.9 to 94.5).
+Clean runs flagged by any detector, all lanes: 16/120 = 13.3% (8.4 to 20.6). By lane: recorded 0/68 = 0.0% (0.0 to 5.3), public 16/52 = 30.8% (19.9 to 44.3). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 35/40 = 87.5% (73.9 to 94.5).
 
 ## Outside check
 
@@ -39,11 +39,11 @@ The public dataset (300 agent runs) records whether each run resolved its task. 
 | Flagged by tracefault | 12/157 = 7.6% (4.4 to 12.9) |
 | Not flagged | 43/143 = 30.1% (23.2 to 38.0) |
 
-The dataset reports 8 runs that ended by exhausting context. `context_overflow` fired on 0 of them, because these traces declare no context limit. Source file `results/real-eval.json`.
+The dataset reports 85 runs that ended by exhausting context. `context_overflow` fired on 0 of them, because these traces declare no context limit. Source file `results/real-eval.json`.
 
 ## Grouping failures
 
-Cluster purity against the labels on 75 flagged real runs, run e2 of 2026-12-04, embedding model BAAI/bge-small-en-v1.5 (`results/embed-compare.json`).
+Cluster purity against the labels on 75 detector findings from real runs (several runs give more than one finding), run e2 of 2026-12-04, embedding model BAAI/bge-small-en-v1.5 (`results/embed-compare.json`).
 
 | Method | Clusters | Purity, 95% CI |
 | --- | --- | --- |
@@ -51,12 +51,13 @@ Cluster purity against the labels on 75 flagged real runs, run e2 of 2026-12-04,
 | Embedding | 61 | 71/75 = 94.7% (87.1 to 97.9) |
 | Group by detector type | 5 | 58/75 = 77.3% (66.7 to 85.3) |
 | Embedding, same cluster count | 5 | 49/75 = 65.3% (54.1 to 75.1) |
+| One cluster (always the most common label) | 1 | 49/75 = 65.3% (54.1 to 75.1) |
 
-Signature clusters are mostly singletons here (54 of 61), so high purity at that count says little. At five clusters the embedding is worse than grouping by detector type. Embeddings are not shipped.
+Signature clusters are mostly singletons here (54 of 61), so high purity at that count says little, and the signature contains the failure type, which makes its score close to circular. At that count signature and embedding intervals overlap completely. At five clusters the embedding scores no better than putting everything in one cluster and is below grouping by detector type. The honest reading is no measurable difference from a weak test. Embeddings are not shipped because they added a download and showed no gain.
 
 ## Scripted harness
 
-Run of 2026-11-21, model: none (rule detectors, synthetic traces), held-out seed 2026, file `results/final-seed2026.json`.
+Run of 2026-12-04, model: none (rule detectors, synthetic traces), held-out seed 2026, file `results/final-seed2026.json`.
 1600 traces: 1200 with one planted failure (150 per type) and 400 clean. Thresholds were tuned on seed 1 only (`results/tune-seed1.json`).
 
 | Failure (planted by the generator) | Precision, 95% CI | Recall, 95% CI | TP / FP / FN |
@@ -96,7 +97,7 @@ Measured 2026-12-04 by `scripts/quality.py`, file `results/quality.json`.
 
 | Signal | v0.1.0-rc1 | This release |
 | --- | --- | --- |
-| Tests | 131 | 200 |
+| Tests | 131 | 220 |
 | Line coverage | 94% | 91% |
 | `mypy --strict` | not run | clean |
 | Mutation score (loop and repeated-call detectors) | not run | 94.4% of 54 mutants |
