@@ -11,7 +11,7 @@ What runs where, and why.
 | mutmut | `[tool.mutmut]` in `pyproject.toml`, `scripts/mutation_summary.py` | Mutation score on the two counting detectors, written to `results/mutation.json` |
 | build, twine | CI `wheel` job, `release.yml` | Build the sdist and wheel, check them, install the wheel in a fresh venv and run the CLI |
 | pip-audit | CI `security` job | Audits the runtime dependencies, which are none |
-| actionlint, zizmor | CI `security` job | Lint workflows and audit them (zizmor runs offline at medium severity and above) |
+| actionlint, zizmor | CI `security` job | Lint workflows and audit them. actionlint calls shellcheck when it is installed, so install `shellcheck-py` locally to see what the runner sees. zizmor runs offline at medium severity and above |
 | CodeQL, OpenSSF Scorecard | `codeql.yml`, `scorecard.yml` | Code scanning and supply-chain score |
 | Dependabot | `.github/dependabot.yml` | Weekly updates for pip and Actions pins |
 | gitleaks | by hand before each commit | `.gitleaks.toml` allowlists the token-count attribute name in `public.py` |
