@@ -47,3 +47,14 @@ def test_scan_text_snippet_matches_the_cli():
     traces = convert.parse_text(text, "x")
     rows = [[f.type, f.trace_id[:12]] for t in traces for f in scan(t)]
     assert json.dumps(rows) and rows and rows[0][0] == "tool_error_loop"
+
+
+def test_the_python_the_page_runs_produces_a_report():
+    """Pull the snippet out of the page and run it here, so the page and the package cannot drift apart."""
+    page = (ROOT / "docs" / "demo" / "index.html").read_text()
+    code = page.split("py.runPython(`")[1].split("`);")[0]
+    ns: dict = {}
+    exec(code, ns)  # noqa: S102  the page's own snippet, run in a throwaway namespace
+    out = json.loads(ns["scan_text"]((ROOT / "examples" / "demo-traces.jsonl").read_text()))
+    assert out["traces"] == 20 and out["rows"] and "<table" in out["report"]
+    assert "<script" not in out["report"]

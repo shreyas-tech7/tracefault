@@ -52,13 +52,21 @@ async function boot() {
   py.runPython(`
 import json
 from tracefault import convert, detect
+from tracefault.cluster import cluster
+from tracefault.metrics import measure
+from tracefault.report import render
 def scan_text(text):
     traces = convert.parse_text(text)
-    rows = []
+    rows, findings, pairs, mets = [], {}, [], {}
     for t in traces:
-        for f in detect.scan(t):
+        fs = detect.scan(t)
+        findings[t.trace_id] = fs
+        pairs += [(t, f) for f in fs]
+        mets[t.trace_id] = measure(t, {})
+        for f in fs:
             rows.append([f.type, f.trace_id[:12], f.span_id[:8], f.message])
-    return json.dumps({"traces": len(traces), "rows": rows})
+    page = render(traces, findings, mets, cluster(pairs), title="tracefault demo report")
+    return json.dumps({"traces": len(traces), "rows": rows, "report": page})
 `);
 }
 
@@ -81,11 +89,23 @@ function show(res) {
   out.append(table);
 }
 
+function showReport(html) {
+  const h = document.createElement("h2");
+  h.textContent = "Full report";
+  const frame = document.createElement("iframe");
+  frame.setAttribute("sandbox", "");
+  frame.title = "tracefault report";
+  frame.style.cssText = "width:100%;height:640px;border:1px solid var(--line);border-radius:6px;background:#fff";
+  frame.srcdoc = html;
+  $("out").append(h, frame);
+}
+
 async function scan(text, name) {
   try {
     status(`Scanning ${name}...`);
     const res = JSON.parse(py.globals.get("scan_text")(text));
     show(res);
+    showReport(res.report);
     status(`Done: ${name}`);
   } catch (e) {
     $("out").textContent = "";
