@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 
 from . import __version__, baseline
-from .bench import TUNE_SEED, run_bench, tune, write_json
+from .bench import TUNE_SEED, run_bench, run_extras, tune, write_json
 from .cluster import cluster
 from .convert import InputError, load, to_jsonl, to_otlp
 from .detect import DETECTORS, load_thresholds, scan
@@ -70,13 +70,13 @@ def cmd_scan(a: argparse.Namespace) -> int:
         findings[t.trace_id] = fs
         pairs += [(t, f) for f in fs]
         metrics[t.trace_id] = measure(t, prices)
-    if a.write_baseline:
+    if getattr(a, "write_baseline", None):
         baseline.write(a.write_baseline, pairs)
         print(
             f"wrote {a.write_baseline} with {len({baseline.fingerprint(t, f) for t, f in pairs})} accepted signatures"
         )
     ignored: list = []
-    if a.baseline:
+    if getattr(a, "baseline", None):
         try:
             pairs, ignored = baseline.apply(pairs, baseline.load(a.baseline))
         except InputError as e:
@@ -152,6 +152,17 @@ def cmd_bench(a: argparse.Namespace) -> int:
         print(
             f"{k:18s} precision {p['rate']:.3f} ({p['lo']:.3f} to {p['hi']:.3f})  recall {r['rate']:.3f} ({r['lo']:.3f} to {r['hi']:.3f})"
         )
+    print(f"wrote {a.out}")
+    return OK
+
+
+def cmd_bench_extras(a: argparse.Namespace) -> int:
+    try:
+        res = run_extras(a.seed, load_thresholds(), a.per_fault, a.per_pair)
+    except ValueError as e:
+        print(f"tracefault: error: {e}", file=sys.stderr)
+        return ERROR
+    write_json(a.out, res)
     print(f"wrote {a.out}")
     return OK
 
@@ -256,6 +267,15 @@ def parser() -> argparse.ArgumentParser:
     b.add_argument("--clean", type=int, default=400)
     b.add_argument("--out", required=True)
     b.set_defaults(fn=cmd_bench)
+
+    bx = sub.add_parser(
+        "bench-extras", help="span-level pointing accuracy and the two-fault interference table"
+    )
+    bx.add_argument("--seed", type=int, default=2026)
+    bx.add_argument("--per-fault", type=int, default=150)
+    bx.add_argument("--per-pair", type=int, default=60)
+    bx.add_argument("--out", default="results/extras-seed2026.json")
+    bx.set_defaults(fn=cmd_bench_extras)
 
     r = sub.add_parser("readme", help="rewrite the README number blocks and docs/index.html")
     r.add_argument("--check", action="store_true", help="exit 1 if a generated file is out of date")
