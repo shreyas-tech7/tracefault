@@ -1,10 +1,10 @@
 import json
 
 import pytest
+from builders import B
 
 from tracefault import realeval
 from tracefault.detect import DETECTORS, load_thresholds
-from builders import B
 
 
 def test_kappa_known_values():
