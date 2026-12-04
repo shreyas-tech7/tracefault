@@ -15,11 +15,12 @@ from .convert import InputError
 from .model import LLM, TOOL, Trace
 from .realeval import TYPES, kappa_table
 
-CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+SPACES = re.compile(r"[\r\n\t\u2028\u2029\x85]")
+CTRL = re.compile(r"[\x00-\x1f\x7f]")
 
 
 def clean(x: object, n: int = 160) -> str:
-    s = CTRL.sub("?", str(x)).replace("\n", " ")
+    s = CTRL.sub("?", SPACES.sub(" ", str(x)))
     return s if len(s) <= n else s[:n] + "..."
 
 
