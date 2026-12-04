@@ -1,0 +1,118 @@
+"""Prepare runs for blind labeling: draw a seeded sample and render each run as plain text.
+
+The rendering shows the task, the limits the run was given, and every model and tool call with
+its error or result. It never shows detector output. Control characters are stripped because the
+text comes from traces.
+"""
+
+from __future__ import annotations
+
+import random
+import re
+
+from .convert import InputError
+from .model import LLM, TOOL, Trace
+from .realeval import TYPES, kappa_table
+
+CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+
+
+def clean(x: object, n: int = 160) -> str:
+    s = CTRL.sub("?", str(x)).replace("\n", " ")
+    return s if len(s) <= n else s[:n] + "..."
+
+
+def render(t: Trace, case_id: str, max_events: int = 40) -> str:
+    r = t.root.attrs
+    lim = {k: r.get(f"tracefault.{k}", "not given") for k in ("context_limit", "budget_tokens", "timeout_s")}
+    defs = [d.get("name") for d in r.get("gen_ai.tool.definitions", []) if isinstance(d, dict)]
+    task = r.get("tracefault.prompt") or r.get("tracefault.task") or t.root.name
+    lines = [
+        f"RUN {case_id}",
+        f"task: {clean(task, 300)}",
+        f"limits: context_limit={lim['context_limit']} budget_tokens={lim['budget_tokens']} timeout_s={lim['timeout_s']}",
+        f"allowed tools: {clean(r.get('tracefault.tools.allowed', 'not given'), 300)}",
+        f"defined tools: {clean(defs if defs else 'not given', 300)}",
+    ]
+    n = 0
+    for s in t.spans:
+        if s.kind not in (LLM, TOOL):
+            continue
+        n += 1
+        if n > max_events:
+            lines.append(
+                f"... run continues, {sum(x.kind in (LLM, TOOL) for x in t.spans) - max_events} more events cut"
+            )
+            break
+        if s.kind == LLM:
+            fin = s.attrs.get("gen_ai.response.finish_reasons", [""])
+            fin = fin[0] if isinstance(fin, list) and fin else fin
+            lines.append(
+                f"[{n}] MODEL in={s.input_tokens} out={s.output_tokens} finish={clean(fin, 20)} "
+                f"says: {clean(s.attrs.get('tracefault.output_text', ''), 140)}"
+            )
+        else:
+            args = clean(s.attrs.get("gen_ai.tool.call.arguments", ""), 120)
+            res = (
+                f"ERROR {clean(s.error, 140)}"
+                if s.error
+                else f"ok: {clean(s.attrs.get('gen_ai.tool.call.result', ''), 120)}"
+            )
+            lines.append(f"[{n}] TOOL {clean(s.tool_name or s.name, 40)} {args} -> {res} ({s.duration:.1f}s)")
+    for k in ("tracefault.stop_reason", "tracefault.exit_status"):
+        if k in r:
+            lines.append(f"end: {k.split('.')[-1]}={clean(r[k], 40)}")
+    return "\n".join(lines) + "\n"
+
+
+def sample(ids: dict[str, list[str]], counts: dict[str, int], seed: int) -> list[dict]:
+    """Draw `counts[source]` trace ids from each source with a fixed seed, shuffle, and name them R001..."""
+    rng = random.Random(seed)
+    picked = [(src, tid) for src, n in counts.items() for tid in rng.sample(sorted(ids[src]), n)]
+    rng.shuffle(picked)
+    return [
+        {"case_id": f"R{i:03d}", "source": src, "trace_id": tid} for i, (src, tid) in enumerate(picked, 1)
+    ]
+
+
+def merge(sample_rows: list[dict], a: list[dict], b: list[dict], adj: list[dict]) -> tuple[list[dict], dict]:
+    """Join two labelers and an adjudicator into cases. Agreement is measured before adjudication."""
+
+    def index(rows: list[dict], who: str) -> dict[str, list[str]]:
+        out = {}
+        for r in rows:
+            bad = set(r.get("labels", [])) - set(TYPES)
+            if bad or "id" not in r:
+                raise InputError(f"{who}: bad row {r!r}")
+            out[r["id"]] = sorted(set(r["labels"]))
+        return out
+
+    la, lb, lj = index(a, "labeler A"), index(b, "labeler B"), index(adj, "adjudicator")
+    cases, sa, sb = [], [], []
+    for row in sample_rows:
+        cid = row["case_id"]
+        if cid not in la or cid not in lb:
+            raise InputError(f"{cid}: missing a label from labeler A or B")
+        sa.append(set(la[cid]))
+        sb.append(set(lb[cid]))
+        adjudicated = la[cid] != lb[cid]
+        if adjudicated and cid not in lj:
+            raise InputError(f"{cid}: labelers disagree and there is no adjudication")
+        cases.append(
+            {
+                "id": cid,
+                "trace_id": row["trace_id"],
+                "source": row["source"],
+                "labels": lj[cid] if adjudicated else la[cid],
+                "labeler_a": la[cid],
+                "labeler_b": lb[cid],
+                "adjudicated": adjudicated,
+                "method": "blind double label, third labeler settles disagreements",
+            }
+        )
+    agree = {
+        "n": len(cases),
+        "disagreements": sum(c["adjudicated"] for c in cases),
+        "table": kappa_table(sa, sb),
+    }
+    return cases, agree

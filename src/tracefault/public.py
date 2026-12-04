@@ -75,7 +75,11 @@ def from_row(row: dict, index: int) -> Trace:
                 Span(
                     tid, _id(tid, "llm", i)[:16], root_id, LLM, "chat swe-agent", start, clock,
                     seen_chars // 4, len(text) // 4, None, None,
-                    {"gen_ai.request.model": str(row.get("model_name", "")), "gen_ai.response.finish_reasons": ["stop"]},
+                    {
+                        "gen_ai.request.model": str(row.get("model_name", "")),
+                        "gen_ai.response.finish_reasons": ["stop"],
+                        "tracefault.output_text": text[:300],
+                    },
                 )
             )  # fmt: skip
             seen_chars += len(text)
@@ -85,7 +89,10 @@ def from_row(row: dict, index: int) -> Trace:
                 first = cmd.split(None, 1)[0] if cmd.split() else ""
                 obs = _text(turns[i + 1]) if i + 1 < len(turns) and turns[i + 1].get("role") == "user" else ""
                 err = obs[:300] if ERROR_TEXT.search(obs) else None
-                attrs: dict[str, Any] = {"gen_ai.tool.call.arguments": cmd[:300]}
+                attrs: dict[str, Any] = {
+                    "gen_ai.tool.call.arguments": cmd[:300],
+                    "gen_ai.tool.call.result": obs[:300],
+                }
                 if err and TIMEOUT_TEXT.search(obs):
                     attrs["error.type"] = "timeout"
                 start = clock

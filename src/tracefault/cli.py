@@ -167,6 +167,60 @@ def cmd_bench_extras(a: argparse.Namespace) -> int:
     return OK
 
 
+def _record_traces(root: Path) -> list:
+    import gzip
+
+    from .convert import parse_text
+
+    out = []
+    for p in sorted(root.glob("results/record/*/traces-*.jsonl.gz")):
+        with gzip.open(p, "rt") as f:
+            out += parse_text(f.read(), str(p), "jsonl")
+    return out
+
+
+def cmd_label_prep(a: argparse.Namespace) -> int:
+    from . import label, public
+
+    root = Path(a.root)
+    rec = {t.trace_id: t for t in _record_traces(root)}
+    pub = {t.trace_id: t for t in public.load_sample(root / "data" / "public" / "sample.jsonl.gz")}
+    rows = label.sample(
+        {"record": list(rec), "public": list(pub)}, {"record": a.record, "public": a.public}, a.seed
+    )
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    write_json(root / "evals" / "sample.json", {"seed": a.seed, "rows": rows})
+    for i in range(0, len(rows), a.chunk):
+        text = "\n".join(
+            label.render((rec | pub)[r["trace_id"]], r["case_id"]) for r in rows[i : i + a.chunk]
+        )
+        (out / f"batch-{i // a.chunk + 1}.txt").write_text(text)
+    print(
+        f"wrote {len(rows)} runs in {-(-len(rows) // a.chunk)} batches to {out}; sample in evals/sample.json"
+    )
+    return OK
+
+
+def cmd_label_merge(a: argparse.Namespace) -> int:
+    from . import label
+
+    def rows(p: str) -> list[dict]:
+        return [json.loads(x) for x in Path(p).read_text().splitlines() if x.strip()]
+
+    root = Path(a.root)
+    try:
+        sample = json.loads((root / "evals" / "sample.json").read_text())["rows"]
+        cases, agree = label.merge(sample, rows(a.a), rows(a.b), rows(a.adjudicated) if a.adjudicated else [])
+    except (InputError, OSError, ValueError, KeyError) as e:
+        print(f"tracefault: error: {clean(e)}", file=sys.stderr)
+        return ERROR
+    (root / "evals" / "cases.jsonl").write_text("".join(json.dumps(c, sort_keys=True) + "\n" for c in cases))
+    write_json(root / "results" / "label-agreement.json", agree)
+    print(f"wrote {len(cases)} cases; {agree['disagreements']} disagreements")
+    return OK
+
+
 def cmd_readme(a: argparse.Namespace) -> int:
     from .readme import write
 
@@ -276,6 +330,24 @@ def parser() -> argparse.ArgumentParser:
     bx.add_argument("--per-pair", type=int, default=60)
     bx.add_argument("--out", default="results/extras-seed2026.json")
     bx.set_defaults(fn=cmd_bench_extras)
+
+    lp = sub.add_parser(
+        "label-prep", help="draw the labeling sample and write rendered batches (no detector output)"
+    )
+    lp.add_argument("--out", required=True)
+    lp.add_argument("--root", default=".")
+    lp.add_argument("--record", type=int, default=80)
+    lp.add_argument("--public", type=int, default=80)
+    lp.add_argument("--seed", type=int, default=11)
+    lp.add_argument("--chunk", type=int, default=40)
+    lp.set_defaults(fn=cmd_label_prep)
+
+    lm = sub.add_parser("label-merge", help="join labeler A, B and the adjudicator into evals/cases.jsonl")
+    lm.add_argument("--root", default=".")
+    lm.add_argument("--a", required=True)
+    lm.add_argument("--b", required=True)
+    lm.add_argument("--adjudicated")
+    lm.set_defaults(fn=cmd_label_merge)
 
     r = sub.add_parser("readme", help="rewrite the README number blocks and docs/index.html")
     r.add_argument("--check", action="store_true", help="exit 1 if a generated file is out of date")
