@@ -1,0 +1,36 @@
+{
+ "date": "2026-12-04",
+ "models": {
+  "llama3.2:3b": {
+   "digest": [
+    "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+   ],
+   "traces": 150
+  },
+  "qwen2.5:3b": {
+   "digest": [
+    "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b"
+   ],
+   "traces": 150
+  }
+ },
+ "request": {
+  "budget": 6000,
+  "ctx": 4096,
+  "max_steps": 10,
+  "mix": "multi",
+  "models": [
+   "qwen2.5:3b",
+   "llama3.2:3b"
+  ],
+  "num_predict": 200,
+  "prompt": "persistent",
+  "run_id": "r2-persistent-2026-12-04",
+  "seed": 7,
+  "shards": 5,
+  "sticky_p": 0.3,
+  "tasks": 150,
+  "timeout_s": 30.0
+ },
+ "run_id": "r2-persistent-2026-12-04"
+}
