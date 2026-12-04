@@ -34,3 +34,7 @@ The upload brief names `record/request.json` as the way to start a run, and both
 ## Issues
 
 If the REST call to open issues is refused, the same text is in docs/ISSUES.md.
+
+## Interview test range
+
+`test_interview_qa_has_the_v1_and_v2_questions` allowed 12 to 20 questions. v0.2 adds seven answers (the brief asks for at least five), so the range is 20 to 30. The check that the page has real questions is unchanged.

@@ -118,9 +118,9 @@ def test_ship_files():
     assert "Copyright (c) 2026 tracefault contributors" in (ROOT / "LICENSE").read_text()
 
 
-def test_interview_qa_has_about_fifteen_questions():
+def test_interview_qa_has_the_v1_and_v2_questions():
     qs = re.findall(r"^\*\*\d+\. .+\?\*\*$", (ROOT / "docs" / "INTERVIEW_QA.md").read_text(), re.M)
-    assert 12 <= len(qs) <= 20
+    assert 20 <= len(qs) <= 30
 
 
 def test_social_preview_size():
