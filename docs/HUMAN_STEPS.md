@@ -1,6 +1,6 @@
 # Human steps
 
-Only Shreyas can do these. Do them in order.
+Only the owner can do these. Do them in order.
 
 Release commit: 2990d44294cc605792705758c3e0cdbc1ff3b1ab on branch `claude/project-thread-n3u3hh`.
 

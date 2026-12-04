@@ -1,6 +1,6 @@
 # Proposals
 
-Ideas that the brief did not list. Shreyas picks what gets built.
+Ideas that the brief did not list. The owner picks what gets built.
 
 - Embedding clustering with FastEmbed and a small model, as the brief's optional variant. Blocked here because huggingface.co was unreachable. Measure it against signature clustering by cluster purity before shipping it.
 - A GitHub Action that runs `tracefault scan` on trace files in this repo and posts a summary comment in this repo (the brief's stretch item).

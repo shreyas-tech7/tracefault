@@ -114,7 +114,7 @@ def test_ship_files():
         "examples/simple.jsonl",
     ]:
         assert (ROOT / f).is_file(), f
-    assert "Copyright (c) 2026 Shreyas" in (ROOT / "LICENSE").read_text()
+    assert "Copyright (c) 2026 tracefault contributors" in (ROOT / "LICENSE").read_text()
 
 
 def test_interview_qa_has_about_fifteen_questions():

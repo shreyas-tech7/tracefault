@@ -51,11 +51,11 @@ tracefault reads trace files. A trace is the record of one agent run. It turns e
 - `docs/report-example.html` is a real scan report of the demo traces.
 - `docs/DEMO.md` is a real terminal session.
 - `docs/INTERVIEW_QA.md` has questions and answers for interviews.
-- `docs/HUMAN_STEPS.md` lists what only Shreyas can do.
+- `docs/HUMAN_STEPS.md` lists what only the owner can do.
 - `docs/build/BUILD_PROMPT.md` is the brief this repo was built from.
 - `docs/PLAN.md`, `docs/ENVIRONMENT.md` and `docs/RELEASE_CHECK.md` record how the build went.
 - `scripts/check_links.py` checks every relative link.
 - `scripts/make_social_preview.py` draws `docs/social-preview.png` with no image library.
 - `init.sh` sets up and tests everything in one command.
 - `.github/workflows/ci.yml` runs `init.sh` on every push. `bench.yml` runs the benchmark by hand.
-- `PROGRESS.md`, `HANDOVER.md`, `DECISIONS.md`, `BLOCKERS.md` and `feature_list.json` are the build agent's memory.
+- `docs/build/v1/` and `docs/build/v2/` (PROGRESS, HANDOVER, DECISIONS, BLOCKERS, feature_list.json) are the build agent's memory.

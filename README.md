@@ -179,12 +179,12 @@ Langfuse, Arize Phoenix, LangSmith and AgentOps are tracing platforms, hosted or
 
 ## How this was built
 
-AI agents wrote most of the code under Shreyas's direction. The full brief is in [docs/build/BUILD_PROMPT.md](docs/build/BUILD_PROMPT.md). Choices are in [DECISIONS.md](DECISIONS.md) and blockers in [BLOCKERS.md](BLOCKERS.md). A study guide is in [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) and interview answers in [docs/INTERVIEW_QA.md](docs/INTERVIEW_QA.md).
+AI agents wrote most of the code under the owner's direction. The full brief is in [docs/build/BUILD_PROMPT.md](docs/build/BUILD_PROMPT.md). Choices for this release are in [docs/build/v2/DECISIONS.md](docs/build/v2/DECISIONS.md) and blockers in [docs/build/v2/BLOCKERS.md](docs/build/v2/BLOCKERS.md). The first build's notes are in [docs/build/v1/](docs/build/v1/DECISIONS.md). A study guide is in [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) and interview answers in [docs/INTERVIEW_QA.md](docs/INTERVIEW_QA.md).
 
 Human checks, not done yet:
 
-- Shreyas reads the diff and the detector rules.
-- Shreyas runs `tracefault scan` on traces from a real agent.
-- Shreyas checks the numbers against `results/final-seed2026.json`.
+- The owner reads the diff and the detector rules.
+- The owner runs `tracefault scan` on traces from a real agent.
+- The owner checks the numbers against `results/final-seed2026.json`.
 
 License: MIT. See [LICENSE](LICENSE).

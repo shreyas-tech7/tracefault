@@ -9,7 +9,7 @@ static HTML report. `tracefault scan` exits 1 on a finding, so it works in CI.
 
 ## Status
 
-v0.1.0-rc1 release candidate on branch `claude/project-thread-n3u3hh`. See PROGRESS.md.
+v0.1.0-rc1 release candidate on branch `claude/project-thread-n3u3hh`. See docs/build/v1/PROGRESS.md.
 
 ## Stack
 

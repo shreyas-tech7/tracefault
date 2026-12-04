@@ -9,3 +9,8 @@
 - 2026-12-04: Next runs use a persistent system prompt and multi-step tasks, because the terse prompt gave almost no failures to score. This is a harness choice and is stated next to the results.
 - 2026-12-04: No actions are pinned from a lookup of upstream tags. `gh api` is limited to this repo, so the action SHAs come from memory of the well-known release commits and are verified by the workflows running. setup-uv is not used (pip instead).
 - 2026-12-04: Run r2 was deleted too: replay still missed. Cause: the same prompt in two shards can get two different replies at temperature 0 (different processes, different batching), and the merge kept one, so later cache keys missed. The cache key now includes the task id, so each task replays exactly the path it recorded. r2 findings for the record: qwen2.5:3b flagged 35 of 150 (timeout 25, repeated_calls 16, budget_exhaustion 8, tool_error_loop 2, wrong_tool 1) and llama3.2:3b flagged 15 of 150 (timeout 13, tool_error_loop 2).
+- 2026-12-04: Slip: commit "P06: coarse purity rows..." included mutmut's mutants/ working directory (about 350k lines of copied source). It was removed in the next commit and ignored. History is not rewritten (rule). The PR should be squash-merged so main does not carry it.
+
+## Names removed from files
+
+The upload rule says no person's name goes into any file. v1 left a first name in LICENSE, pyproject authors, three docs and one test line. All now say "tracefault contributors" or "the owner". The license test line changed with the LICENSE text, not to make code pass. Earlier build history under docs/build/v1/ and docs/build/BUILD_PROMPT.md is left as written.

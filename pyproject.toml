@@ -5,7 +5,7 @@ description = "Find the agent runs that went wrong in trace files: loops, tool e
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
-authors = [{ name = "Shreyas" }]
+authors = [{ name = "tracefault contributors" }]
 dependencies = []
 
 [project.optional-dependencies]
@@ -37,4 +37,4 @@ ignore = ["E501"]
 paths_to_mutate = ["src/tracefault/"]
 tests_dir = ["tests/"]
 pytest_add_cli_args_test_selection = ["tests/test_detectors.py", "tests/test_properties.py"]
-also_copy = ["action.yml", "README.md", "CONTRIBUTING.md", "CHANGELOG.md", "LICENSE", "AGENTS.md", "CLAUDE.md", "init.sh", ".gitignore", ".pre-commit-config.yaml", ".env.example", "docs/", "scripts/", "examples/", "results/", "data/", "evals/", "record/", "embed/", ".github/", "PROGRESS.md", "BLOCKERS.md", "DECISIONS.md", "HANDOVER.md", "PROJECT_CONTEXT.md", "feature_list.json"]
+also_copy = ["action.yml", "README.md", "CONTRIBUTING.md", "CHANGELOG.md", "LICENSE", "AGENTS.md", "CLAUDE.md", "init.sh", ".gitignore", ".pre-commit-config.yaml", ".env.example", "docs/", "scripts/", "examples/", "results/", "data/", "evals/", "record/", "embed/", ".github/"]
