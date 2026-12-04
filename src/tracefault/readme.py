@@ -25,6 +25,7 @@ AGREE = "results/label-agreement.json"
 QUALITY = "results/quality.json"
 EMBED = "results/embed-compare.json"
 EXTRAS = "results/extras-seed2026.json"
+MUTATION = "results/mutation.json"
 BLOCK = re.compile(r"(<!-- gen:(\w+) -->\n)(.*?)(<!-- /gen:\2 -->)", re.S)
 LABELS = {
     "tool_error_loop": "tool error loop",
@@ -82,6 +83,7 @@ def real_blocks(root: Path) -> dict[str, str]:
     q = _load(root, QUALITY)
     emb = _load(root, EMBED)
     ex = _load(root, EXTRAS)
+    mu = _load(root, MUTATION)
     qa = agree["table"]
     run = rec["request"]
     lines = [
@@ -193,7 +195,29 @@ def real_blocks(root: Path) -> dict[str, str]:
             f"| Real traces scanned | 0 | {sum(m['traces'] for m in rec['models'].values())} recorded, {oc_n} public |",
         ]
     )
+    tb = ev["all"]["by_type"]
+    qareal = "\n".join(
+        [
+            f"Real-trace numbers from `{REAL}`, `{RECSUM}`, `{AGREE}`, `{EMBED}` and `{MUTATION}` "
+            f"(run of {ev['meta']['date']}):",
+            "",
+            *[f"- record lane, {tag}: flagged {_ci(m['rate'])}" for tag, m in rec["models"].items()],
+            f"- labelers: any-failure kappa {qa['any']['kappa']:.2f} on {agree['n']} runs, "
+            f"{agree['disagreements']} disagreements",
+            f"- timeout precision {_cell(tb['timeout']['precision'])}, recall {_cell(tb['timeout']['recall'])}",
+            f"- repeated calls precision {_cell(tb['repeated_calls']['precision'])}",
+            f"- unknown tool precision {_cell(tb['unknown_tool']['precision'])}",
+            f"- context overflow recall {_cell(tb['context_overflow']['recall'])}",
+            f"- clean real runs flagged: {_ci(ev['all']['clean_flagged'])}",
+            f"- outside check, flagged runs resolved: {_ci(oc['flagged']['resolved'])}",
+            f"- outside check, unflagged runs resolved: {_ci(oc['unflagged']['resolved'])}",
+            f"- clustering at five clusters: embedding {_ci(cov['embedding_same_k_as_types']['purity'])}, "
+            f"by detector type {_ci(cov['by_detector_type']['purity'])}",
+            f"- mutation score: {mu['killed']} of {mu['mutants']} mutants killed",
+        ]
+    )
     return {
+        "qareal": qareal,
         "realhead": realhead,
         "labels": labels,
         "outside": outside,

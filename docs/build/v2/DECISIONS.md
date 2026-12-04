@@ -30,3 +30,7 @@ The sandbox proxy returns 403 for any repo other than this one, so I could not c
 ## Root folders record/ and embed/ stay
 
 The upload brief names `record/request.json` as the way to start a run, and both the record and embed workflows trigger on a push that changes their request file. Moving either file would start a run. They stay at the root, and everything else loose was removed (`logs/`, a stray package download).
+
+## Issues
+
+If the REST call to open issues is refused, the same text is in docs/ISSUES.md.
