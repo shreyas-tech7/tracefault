@@ -1,0 +1,7 @@
+{
+ "ok": true,
+ "log_tail": [
+  "Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.",
+  "{\"dataset\": \"nebius/SWE-agent-trajectories\", \"revision\": \"68195a1450865274106246d0d0296a1d6807b88e\", \"license\": \"cc-by-4.0\", \"columns\": [\"instance_id\", \"model_name\", \"target\", \"trajectory\", \"exit_status\", \"generated_patch\", \"eval_logs\"], \"rows_read\": 6670, \"sampled\": 300, \"seed\": 2026, \"files\": [\"data/train-00000-of-00012.parquet\", \"data/train-00001-of-00012.parquet\", \"data/train-00002-of-00012.parquet\", \"data/train-00003-of-00012.parquet\", \"data/train-00004-of-00012.parquet\", \"data/train-00005-of-00012.parquet\", \"data/train-00006-of-00012.parquet\", \"data/train-00007-of-00012.parquet\", \"data/train-00008-of-00012.parquet\", \"data/train-00009-of-00012.parquet\", \"data/train-00010-of-00012.parquet\", \"data/train-00011-of-00012.parquet\"], \"cap\": {\"max_str\": 1500, \"max_turns\": 60}}"
+ ]
+}
