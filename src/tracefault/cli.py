@@ -14,7 +14,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import __version__
+from . import __version__, baseline
 from .bench import TUNE_SEED, run_bench, tune, write_json
 from .cluster import cluster
 from .convert import InputError, load, to_jsonl, to_otlp
@@ -70,6 +70,21 @@ def cmd_scan(a: argparse.Namespace) -> int:
         findings[t.trace_id] = fs
         pairs += [(t, f) for f in fs]
         metrics[t.trace_id] = measure(t, prices)
+    if a.write_baseline:
+        baseline.write(a.write_baseline, pairs)
+        print(
+            f"wrote {a.write_baseline} with {len({baseline.fingerprint(t, f) for t, f in pairs})} accepted signatures"
+        )
+    ignored: list = []
+    if a.baseline:
+        try:
+            pairs, ignored = baseline.apply(pairs, baseline.load(a.baseline))
+        except InputError as e:
+            print(f"tracefault: error: {clean(e)}", file=sys.stderr)
+            return ERROR
+        kept = {(f.trace_id, f.span_id, f.type) for _, f in pairs}
+        findings = {k: [f for f in v if (f.trace_id, f.span_id, f.type) in kept] for k, v in findings.items()}
+        print(f"{len(ignored)} findings ignored by baseline")
     clusters = cluster(pairs)
     if not a.quiet:
         for f in (f for _, f in pairs):
@@ -212,6 +227,8 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--prices", help="JSON file: model name to [input, output] dollars per million tokens")
     s.add_argument("--thresholds", help="JSON file with a thresholds object to override the shipped values")
     s.add_argument("--fail-on", help="comma separated failure types that set exit code 1 (default: all)")
+    s.add_argument("--baseline", help="JSON file of accepted finding signatures to ignore")
+    s.add_argument("--write-baseline", help="write the signatures of today's findings here")
     s.add_argument("--title", default="tracefault report")
     s.add_argument("-q", "--quiet", action="store_true", help="print only the summary")
     s.set_defaults(fn=cmd_scan)
