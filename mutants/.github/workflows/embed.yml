@@ -1,0 +1,47 @@
+name: embed
+
+# Runs a small FastEmbed model (Hugging Face is blocked from the build VM) and compares embedding
+# clustering with signature clustering on the labeled runs. Start by committing a new embed_id in embed/request.json.
+on:
+  push:
+    paths:
+      - "embed/request.json"
+  workflow_dispatch:
+
+concurrency:
+  group: embed-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  embed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -q -e . fastembed
+          .venv/bin/python scripts/embed_run.py embed/request.json results/embed-compare.json 2>&1 | tee embed.log | tail -c 3000 || true
+          python3 - <<'PY'
+          import json, os
+          tail = open("embed.log").read().splitlines()[-40:] if os.path.exists("embed.log") else []
+          json.dump({"ok": os.path.exists("results/embed-compare.json"), "log_tail": tail}, open("results/embed-status.json", "w"), indent=1)
+          PY
+      - name: Commit
+        env:
+          BRANCH: ${{ github.ref_name }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/embed-compare.json results/embed-status.json
+          git commit -m "embed: clustering comparison" || exit 0
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.extraheader=$AUTH" pull --rebase origin "$BRANCH"
+          git -c "http.extraheader=$AUTH" push origin "HEAD:$BRANCH"

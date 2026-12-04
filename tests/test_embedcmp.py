@@ -46,3 +46,4 @@ def test_compare_reports_both_methods_at_the_same_k():
     ]
     r = embedcmp.compare(its, [[1.0, 0.0], [0.9, 0.1], [0.0, 1.0]])
     assert r["k"] == 2 and r["signature"]["purity"]["n"] == 3 and r["embedding"]["purity"]["n"] == 3
+    assert r["coarse"]["by_detector_type"]["clusters"] == 2 and r["signature"]["singleton_clusters"] == 1

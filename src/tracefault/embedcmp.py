@@ -89,12 +89,27 @@ def compare(its: list[dict[str, Any]], vectors: list[list[float]]) -> dict[str, 
     sigs = sorted({i["signature"] for i in its})
     sig_assign = [sigs.index(i["signature"]) for i in its]
     k = len(sigs)
-    emb_assign = agglomerate(vectors, k)
     n = len(its)
+    types = sorted({i["type"] for i in its})
+    type_assign = [types.index(i["type"]) for i in its]
+
+    def pur(assign: list[int]) -> dict[str, Any]:
+        return rate(round(purity(assign, gold) * n), n)
+
+    singles = sum(c == 1 for c in Counter(sig_assign).values())
     return {
         "n": n,
         "k": k,
         "gold": dict(Counter(gold)),
-        "signature": {"purity": rate(round(purity(sig_assign, gold) * n), n)},
-        "embedding": {"purity": rate(round(purity(emb_assign, gold) * n), n)},
+        "signature": {"purity": pur(sig_assign), "clusters": k, "singleton_clusters": singles},
+        "embedding": {"purity": pur(agglomerate(vectors, k)), "clusters": k},
+        # Coarse settings: with k near n, purity is high for any method. These are the informative rows.
+        "coarse": {
+            "by_detector_type": {"clusters": len(types), "purity": pur(type_assign)},
+            "embedding_same_k_as_types": {
+                "clusters": len(types),
+                "purity": pur(agglomerate(vectors, len(types))),
+            },
+            "embedding_at_10": {"clusters": min(10, n), "purity": pur(agglomerate(vectors, min(10, n)))},
+        },
     }

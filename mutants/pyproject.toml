@@ -1,0 +1,40 @@
+[project]
+name = "tracefault"
+version = "0.1.0rc1"
+description = "Find the agent runs that went wrong in trace files: loops, tool errors, overflow, timeouts, blown budgets."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Shreyas" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov>=5", "hypothesis>=6", "mypy>=1.10", "mutmut>=3", "build>=1", "twine>=5", "ruff>=0.6"]
+
+[project.scripts]
+tracefault = "tracefault.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tracefault"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.mutmut]
+paths_to_mutate = ["src/tracefault/"]
+tests_dir = ["tests/"]
+pytest_add_cli_args_test_selection = ["tests/test_detectors.py", "tests/test_properties.py"]
+also_copy = ["action.yml", "README.md", "CONTRIBUTING.md", "CHANGELOG.md", "LICENSE", "AGENTS.md", "CLAUDE.md", "init.sh", ".gitignore", ".pre-commit-config.yaml", ".env.example", "docs/", "scripts/", "examples/", "results/", "data/", "evals/", "record/", "embed/", ".github/", "PROGRESS.md", "BLOCKERS.md", "DECISIONS.md", "HANDOVER.md", "PROJECT_CONTEXT.md", "feature_list.json"]

@@ -1,0 +1,48 @@
+name: fetch-data
+
+# Fetches a seeded sample of a public trajectory dataset from Hugging Face (blocked from the build VM).
+# Start by committing a new fetch_id in data/public/request.json, or use "Run workflow".
+on:
+  push:
+    paths:
+      - "data/public/request.json"
+  workflow_dispatch:
+
+concurrency:
+  group: fetch-data-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Fetch sample
+        run: |
+          python3 -m venv .fetch
+          .fetch/bin/python -m pip install -q pyarrow huggingface_hub
+          mkdir -p data/public
+          .fetch/bin/python scripts/fetch_public.py data/public/request.json data/public 2>&1 | tee fetch.log | tail -c 3000 || true
+          python3 - <<'PY'
+          import json, os
+          tail = open("fetch.log").read().splitlines()[-40:] if os.path.exists("fetch.log") else []
+          json.dump({"ok": os.path.exists("data/public/sample.jsonl.gz"), "log_tail": tail}, open("data/public/status.json", "w"), indent=1)
+          PY
+      - name: Commit
+        env:
+          BRANCH: ${{ github.ref_name }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/public/sample.jsonl.gz data/public/meta.json data/public/status.json
+          git commit -m "fetch: public sample" || exit 0
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.extraheader=$AUTH" pull --rebase origin "$BRANCH"
+          git -c "http.extraheader=$AUTH" push origin "HEAD:$BRANCH"

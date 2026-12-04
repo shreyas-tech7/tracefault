@@ -1,0 +1,417 @@
+{
+    "exit_code_by_key": {
+        "tracefault.baseline.x_fingerprint__mutmut_1": null,
+        "tracefault.baseline.x_fingerprint__mutmut_2": null,
+        "tracefault.baseline.x_fingerprint__mutmut_3": null,
+        "tracefault.baseline.x_fingerprint__mutmut_4": null,
+        "tracefault.baseline.x_write__mutmut_1": null,
+        "tracefault.baseline.x_write__mutmut_2": null,
+        "tracefault.baseline.x_write__mutmut_3": null,
+        "tracefault.baseline.x_write__mutmut_4": null,
+        "tracefault.baseline.x_write__mutmut_5": null,
+        "tracefault.baseline.x_write__mutmut_6": null,
+        "tracefault.baseline.x_write__mutmut_7": null,
+        "tracefault.baseline.x_write__mutmut_8": null,
+        "tracefault.baseline.x_write__mutmut_9": null,
+        "tracefault.baseline.x_write__mutmut_10": null,
+        "tracefault.baseline.x_write__mutmut_11": null,
+        "tracefault.baseline.x_write__mutmut_12": null,
+        "tracefault.baseline.x_write__mutmut_13": null,
+        "tracefault.baseline.x_write__mutmut_14": null,
+        "tracefault.baseline.x_write__mutmut_15": null,
+        "tracefault.baseline.x_write__mutmut_16": null,
+        "tracefault.baseline.x_write__mutmut_17": null,
+        "tracefault.baseline.x_load__mutmut_1": null,
+        "tracefault.baseline.x_load__mutmut_2": null,
+        "tracefault.baseline.x_load__mutmut_3": null,
+        "tracefault.baseline.x_load__mutmut_4": null,
+        "tracefault.baseline.x_load__mutmut_5": null,
+        "tracefault.baseline.x_load__mutmut_6": null,
+        "tracefault.baseline.x_load__mutmut_7": null,
+        "tracefault.baseline.x_load__mutmut_8": null,
+        "tracefault.baseline.x_load__mutmut_9": null,
+        "tracefault.baseline.x_load__mutmut_10": null,
+        "tracefault.baseline.x_load__mutmut_11": null,
+        "tracefault.baseline.x_load__mutmut_12": null,
+        "tracefault.baseline.x_load__mutmut_13": null,
+        "tracefault.baseline.x_load__mutmut_14": null,
+        "tracefault.baseline.x_load__mutmut_15": null,
+        "tracefault.baseline.x_apply__mutmut_1": null,
+        "tracefault.baseline.x_apply__mutmut_2": null,
+        "tracefault.baseline.x_apply__mutmut_3": null,
+        "tracefault.baseline.x_apply__mutmut_4": null,
+        "tracefault.baseline.x_apply__mutmut_5": null,
+        "tracefault.baseline.x_apply__mutmut_6": null,
+        "tracefault.baseline.x_apply__mutmut_7": null,
+        "tracefault.baseline.x_apply__mutmut_8": null,
+        "tracefault.baseline.x_apply__mutmut_9": null,
+        "tracefault.baseline.x_apply__mutmut_10": null
+    },
+    "hash_by_function_name": {
+        "x_fingerprint": "00b41eedc335",
+        "x_write": "eeee0273bfb2",
+        "x_load": "7c8724e06999",
+        "x_apply": "b1b22f46b5fa"
+    },
+    "type_check_error_by_key": {},
+    "durations_by_key": {},
+    "estimated_durations_by_key": {},
+    "source_span_by_key": {
+        "tracefault.baseline.x_fingerprint__mutmut_1": [
+            21,
+            11,
+            21,
+            26
+        ],
+        "tracefault.baseline.x_fingerprint__mutmut_2": [
+            21,
+            11,
+            21,
+            26
+        ],
+        "tracefault.baseline.x_fingerprint__mutmut_3": [
+            21,
+            11,
+            21,
+            26
+        ],
+        "tracefault.baseline.x_fingerprint__mutmut_4": [
+            21,
+            11,
+            21,
+            26
+        ],
+        "tracefault.baseline.x_write__mutmut_1": [
+            25,
+            4,
+            25,
+            60
+        ],
+        "tracefault.baseline.x_write__mutmut_2": [
+            25,
+            15,
+            25,
+            60
+        ],
+        "tracefault.baseline.x_write__mutmut_3": [
+            25,
+            23,
+            25,
+            40
+        ],
+        "tracefault.baseline.x_write__mutmut_4": [
+            25,
+            23,
+            25,
+            40
+        ],
+        "tracefault.baseline.x_write__mutmut_5": [
+            25,
+            23,
+            25,
+            40
+        ],
+        "tracefault.baseline.x_write__mutmut_6": [
+            25,
+            23,
+            25,
+            40
+        ],
+        "tracefault.baseline.x_write__mutmut_7": [
+            26,
+            4,
+            26,
+            78
+        ],
+        "tracefault.baseline.x_write__mutmut_8": [
+            26,
+            4,
+            26,
+            14
+        ],
+        "tracefault.baseline.x_write__mutmut_9": [
+            26,
+            26,
+            26,
+            77
+        ],
+        "tracefault.baseline.x_write__mutmut_10": [
+            26,
+            26,
+            26,
+            70
+        ],
+        "tracefault.baseline.x_write__mutmut_11": [
+            26,
+            26,
+            26,
+            70
+        ],
+        "tracefault.baseline.x_write__mutmut_12": [
+            26,
+            26,
+            26,
+            70
+        ],
+        "tracefault.baseline.x_write__mutmut_13": [
+            26,
+            26,
+            26,
+            70
+        ],
+        "tracefault.baseline.x_write__mutmut_14": [
+            26,
+            38,
+            26,
+            48
+        ],
+        "tracefault.baseline.x_write__mutmut_15": [
+            26,
+            38,
+            26,
+            48
+        ],
+        "tracefault.baseline.x_write__mutmut_16": [
+            26,
+            68,
+            26,
+            69
+        ],
+        "tracefault.baseline.x_write__mutmut_17": [
+            26,
+            73,
+            26,
+            77
+        ],
+        "tracefault.baseline.x_load__mutmut_1": [
+            31,
+            8,
+            31,
+            49
+        ],
+        "tracefault.baseline.x_load__mutmut_2": [
+            31,
+            15,
+            31,
+            49
+        ],
+        "tracefault.baseline.x_load__mutmut_3": [
+            31,
+            26,
+            31,
+            36
+        ],
+        "tracefault.baseline.x_load__mutmut_4": [
+            32,
+            8,
+            32,
+            35
+        ],
+        "tracefault.baseline.x_load__mutmut_5": [
+            32,
+            24,
+            32,
+            34
+        ],
+        "tracefault.baseline.x_load__mutmut_6": [
+            32,
+            24,
+            32,
+            34
+        ],
+        "tracefault.baseline.x_load__mutmut_7": [
+            33,
+            11,
+            33,
+            90
+        ],
+        "tracefault.baseline.x_load__mutmut_8": [
+            33,
+            11,
+            33,
+            41
+        ],
+        "tracefault.baseline.x_load__mutmut_9": [
+            33,
+            45,
+            33,
+            90
+        ],
+        "tracefault.baseline.x_load__mutmut_10": [
+            33,
+            49,
+            33,
+            90
+        ],
+        "tracefault.baseline.x_load__mutmut_11": [
+            34,
+            18,
+            34,
+            66
+        ],
+        "tracefault.baseline.x_load__mutmut_12": [
+            34,
+            29,
+            34,
+            65
+        ],
+        "tracefault.baseline.x_load__mutmut_13": [
+            34,
+            29,
+            34,
+            65
+        ],
+        "tracefault.baseline.x_load__mutmut_14": [
+            36,
+            14,
+            36,
+            62
+        ],
+        "tracefault.baseline.x_load__mutmut_15": [
+            37,
+            11,
+            37,
+            24
+        ],
+        "tracefault.baseline.x_apply__mutmut_1": [
+            42,
+            4,
+            42,
+            25
+        ],
+        "tracefault.baseline.x_apply__mutmut_2": [
+            43,
+            4,
+            43,
+            28
+        ],
+        "tracefault.baseline.x_apply__mutmut_3": [
+            45,
+            8,
+            45,
+            75
+        ],
+        "tracefault.baseline.x_apply__mutmut_4": [
+            45,
+            9,
+            45,
+            59
+        ],
+        "tracefault.baseline.x_apply__mutmut_5": [
+            45,
+            9,
+            45,
+            59
+        ],
+        "tracefault.baseline.x_apply__mutmut_6": [
+            45,
+            20,
+            45,
+            37
+        ],
+        "tracefault.baseline.x_apply__mutmut_7": [
+            45,
+            20,
+            45,
+            37
+        ],
+        "tracefault.baseline.x_apply__mutmut_8": [
+            45,
+            20,
+            45,
+            37
+        ],
+        "tracefault.baseline.x_apply__mutmut_9": [
+            45,
+            20,
+            45,
+            37
+        ],
+        "tracefault.baseline.x_apply__mutmut_10": [
+            45,
+            38,
+            45,
+            40
+        ]
+    },
+    "removed_span_by_key": {
+        "tracefault.baseline.x_write__mutmut_1": [
+            25,
+            15,
+            25,
+            60
+        ],
+        "tracefault.baseline.x_write__mutmut_2": [
+            25,
+            22,
+            25,
+            59
+        ],
+        "tracefault.baseline.x_write__mutmut_7": [
+            26,
+            26,
+            26,
+            77
+        ],
+        "tracefault.baseline.x_write__mutmut_10": [
+            26,
+            37,
+            26,
+            59
+        ],
+        "tracefault.baseline.x_write__mutmut_12": [
+            26,
+            37,
+            26,
+            59
+        ],
+        "tracefault.baseline.x_load__mutmut_1": [
+            31,
+            15,
+            31,
+            49
+        ],
+        "tracefault.baseline.x_load__mutmut_2": [
+            31,
+            26,
+            31,
+            48
+        ],
+        "tracefault.baseline.x_load__mutmut_4": [
+            32,
+            19,
+            32,
+            35
+        ],
+        "tracefault.baseline.x_load__mutmut_10": [
+            33,
+            53,
+            33,
+            89
+        ],
+        "tracefault.baseline.x_load__mutmut_14": [
+            36,
+            25,
+            36,
+            61
+        ],
+        "tracefault.baseline.x_apply__mutmut_1": [
+            42,
+            23,
+            42,
+            25
+        ],
+        "tracefault.baseline.x_apply__mutmut_2": [
+            43,
+            26,
+            43,
+            28
+        ],
+        "tracefault.baseline.x_apply__mutmut_3": [
+            45,
+            68,
+            45,
+            74
+        ]
+    }
+}
