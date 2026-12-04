@@ -1,0 +1,12 @@
+{
+ "ok": true,
+ "log_tail": [
+  "\u001b[0;93m2026-12-04 14:01:00.262156986 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at \"/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171\" because filename \"5620e0c7-8062-4dce-aeb7-520c7ef76171\" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+\u001b[m",
+  "",
+  "Fetching 5 files:   0%|          | 0/5 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.",
+  "",
+  "Fetching 5 files: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 5/5 [00:01<00:00,  3.58it/s]",
+  "Fetching 5 files: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 5/5 [00:01<00:00,  3.58it/s]",
+  "{\"k\": 72, \"n\": 75, \"rate\": 0.96, \"lo\": 0.8888683137691623, \"hi\": 0.9863041839985135} {\"k\": 71, \"n\": 75, \"rate\": 0.9466666666666667, \"lo\": 0.8707382679518444, \"hi\": 0.9790669110399569}"
+ ]
+}
