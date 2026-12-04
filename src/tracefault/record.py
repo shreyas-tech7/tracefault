@@ -1,0 +1,114 @@
+"""Run the agent over seeded tasks (record) or from the cache alone (replay), and merge shards.
+
+`record/request.json` describes a run: models, task count, seed, limits, shard count.
+One shard of one model runs in one Actions job. `merge` joins the shard outputs into
+`results/record/<run_id>/` as gzipped JSON Lines plus a `meta.json` with model tags and digests.
+"""
+
+from __future__ import annotations
+
+import gzip
+import json
+import re
+import urllib.request
+from datetime import date
+from pathlib import Path
+
+from .agent import CachedChat, OllamaChat, make_tasks, run_task
+from .convert import to_jsonl
+
+BASE_TIME = 1_800_000_000.0
+DEFAULT = {
+    "run_id": "dev",
+    "models": [],
+    "tasks": 150,
+    "seed": 7,
+    "ctx": 4096,
+    "budget": 6000,
+    "timeout_s": 30.0,
+    "max_steps": 8,
+    "num_predict": 200,
+    "shards": 1,
+}
+
+
+def slug(model: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", model.lower()).strip("-")
+
+
+def load_request(path: str | Path) -> dict:
+    return {**DEFAULT, **json.loads(Path(path).read_text())}
+
+
+def options(req: dict) -> dict:
+    return {"temperature": 0, "seed": req["seed"], "num_ctx": req["ctx"], "num_predict": req["num_predict"]}
+
+
+def model_digest(model: str, host: str) -> str:
+    with urllib.request.urlopen(host + "/api/tags", timeout=30) as r:  # noqa: S310  fixed local http host
+        for m in json.loads(r.read()).get("models", []):
+            if m.get("name") == model or m.get("model") == model:
+                return str(m.get("digest", ""))
+    return ""
+
+
+def run_shard(
+    req: dict, model: str, shard: int, out: str | Path, mode: str = "record", cache: str | Path | None = None,
+    host: str = "http://127.0.0.1:11434",
+) -> dict:  # fmt: skip
+    """Run tasks `shard, shard+shards, ...` for one model. Writes traces, cache and a small meta file."""
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    s = slug(model)
+    opts = options(req)
+    cpath = Path(cache) if cache else out / f"cache-{s}-{shard}.jsonl.gz"
+    inner = OllamaChat(model, opts, host) if mode == "record" else None
+    chat = CachedChat(inner, cpath, mode, model, opts)
+    tasks = make_tasks(req["seed"], req["tasks"])
+    traces = []
+    for i in range(shard, len(tasks), req["shards"]):
+        traces.append(
+            run_task(chat, tasks[i], model=model, ctx=req["ctx"], budget=req["budget"],
+                     timeout_s=req["timeout_s"], t0=BASE_TIME + i * 1000.0, max_steps=req["max_steps"])
+        )  # fmt: skip
+    if mode == "record":
+        chat.save()
+    (out / f"traces-{s}-{shard}.jsonl").write_text(to_jsonl(traces))
+    meta = {
+        "model": model,
+        "digest": model_digest(model, host) if mode == "record" else "",
+        "shard": shard,
+        "traces": len(traces),
+        "options": opts,
+    }
+    (out / f"meta-{s}-{shard}.json").write_text(json.dumps(meta, indent=1))
+    return meta
+
+
+def merge(src: str | Path, dest: str | Path, req: dict) -> dict:
+    """Join shard outputs: one gzipped trace file and one cache per model, plus meta.json."""
+    src, dest = Path(src), Path(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    models = {}
+    for model in req["models"]:
+        s = slug(model)
+        lines: list[str] = []
+        for p in sorted(src.rglob(f"traces-{s}-*.jsonl")):
+            lines += [ln for ln in p.read_text().splitlines() if ln]
+        cache: dict[str, str] = {}
+        for p in sorted(src.rglob(f"cache-{s}-*.jsonl.gz")):
+            with gzip.open(p, "rt") as f:
+                for ln in f:
+                    cache[json.loads(ln)["k"]] = ln.rstrip("\n")
+        with gzip.open(dest / f"traces-{s}.jsonl.gz", "wt") as f:
+            f.write("\n".join(lines) + "\n")
+        with gzip.open(dest / f"cache-{s}.jsonl.gz", "wt") as f:
+            f.write("\n".join(cache[k] for k in sorted(cache)) + "\n")
+        digests = {json.loads(p.read_text()).get("digest") for p in src.rglob(f"meta-{s}-*.json")}
+        models[model] = {
+            "traces": len({json.loads(ln)["trace_id"] for ln in lines}),
+            "digest": sorted(d for d in digests if d),
+        }
+    meta = {"run_id": req["run_id"], "date": date.today().isoformat(), "request": req, "models": models}
+    (dest / "meta.json").write_text(json.dumps(meta, indent=1, sort_keys=True))
+    return meta

@@ -1,0 +1,61 @@
+import gzip
+import json
+
+from tracefault import agent, record
+from tracefault.convert import parse_text
+from tracefault.detect import scan
+
+
+class Fake:
+    """Stands in for Ollama: calls the first allowed tool once, then answers."""
+
+    def __init__(self):
+        self.calls = 0
+
+    def __call__(self, messages, tools):
+        self.calls += 1
+        if messages[-1]["role"] == "user":
+            return {
+                "message": {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [{"function": {"name": "get_time", "arguments": {"zone": "UTC"}}}],
+                },
+                "prompt_eval_count": 50,
+                "eval_count": 5,
+                "total_duration": 10**9,
+                "done_reason": "stop",
+            }
+        return {
+            "message": {"role": "assistant", "content": "ok"},
+            "prompt_eval_count": 60,
+            "eval_count": 3,
+            "total_duration": 10**9,
+            "done_reason": "stop",
+        }
+
+
+REQ = {**record.DEFAULT, "run_id": "t", "models": ["m:1b"], "tasks": 6, "shards": 2}
+
+
+def test_shard_merge_and_replay(tmp_path, monkeypatch):
+    monkeypatch.setattr(record, "OllamaChat", lambda m, o, h: Fake())
+    monkeypatch.setattr(record, "model_digest", lambda m, h: "abc123")
+    for sh in (0, 1):
+        record.run_shard(REQ, "m:1b", sh, tmp_path / "raw")
+    meta = record.merge(tmp_path / "raw", tmp_path / "out", REQ)
+    assert meta["models"]["m:1b"]["traces"] == 6 and meta["models"]["m:1b"]["digest"] == ["abc123"]
+    text = gzip.open(tmp_path / "out" / "traces-m-1b.jsonl.gz", "rt").read()
+    traces = parse_text(text)
+    assert len(traces) == 6
+    # Replay from the merged cache gives the same spans. No model is called.
+    for sh in (0, 1):
+        record.run_shard(
+            REQ, "m:1b", sh, tmp_path / "rep", mode="replay", cache=tmp_path / "out" / "cache-m-1b.jsonl.gz"
+        )
+    again = "".join(p.read_text() for p in sorted((tmp_path / "rep").glob("traces-*.jsonl")))
+    first = "".join(p.read_text() for p in sorted((tmp_path / "raw").glob("traces-*.jsonl")))
+    assert again == first
+    assert all(isinstance(scan(t), list) for t in traces)
+    assert json.loads((tmp_path / "out" / "meta.json").read_text())["run_id"] == "t"
+    assert agent.make_tasks(7, 6)[0].id == "task0000"

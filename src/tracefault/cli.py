@@ -180,6 +180,25 @@ def cmd_demo(a: argparse.Namespace) -> int:
     return OK if code == FOUND else ERROR
 
 
+def cmd_record(a: argparse.Namespace) -> int:
+    from . import record
+
+    req = record.load_request(a.request)
+    models = [a.model] if a.model else req["models"]
+    for m in models:
+        meta = record.run_shard(req, m, a.shard, a.out, a.mode, a.cache, a.host)
+        print(f"{m} shard {a.shard}: {meta['traces']} traces")
+    return OK
+
+
+def cmd_record_merge(a: argparse.Namespace) -> int:
+    from . import record
+
+    meta = record.merge(a.src, a.out, record.load_request(a.request))
+    print(json.dumps(meta["models"]))
+    return OK
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="tracefault", description="Find failed agent runs in trace files.")
     p.add_argument("--version", action="version", version=f"tracefault {__version__}")
@@ -225,6 +244,22 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--check", action="store_true", help="exit 1 if a generated file is out of date")
     r.add_argument("--root", default=".")
     r.set_defaults(fn=cmd_readme)
+
+    rc = sub.add_parser("record", help="run the agent over seeded tasks (record) or from the cache (replay)")
+    rc.add_argument("--request", default="record/request.json")
+    rc.add_argument("--model", help="one model tag (default: every model in the request)")
+    rc.add_argument("--shard", type=int, default=0)
+    rc.add_argument("--out", required=True)
+    rc.add_argument("--mode", choices=["record", "replay"], default="record")
+    rc.add_argument("--cache", help="cache file to replay from")
+    rc.add_argument("--host", default="http://127.0.0.1:11434")
+    rc.set_defaults(fn=cmd_record)
+
+    rm = sub.add_parser("record-merge", help="join shard outputs into one results folder")
+    rm.add_argument("--request", default="record/request.json")
+    rm.add_argument("--in", dest="src", required=True)
+    rm.add_argument("--out", required=True)
+    rm.set_defaults(fn=cmd_record_merge)
 
     d = sub.add_parser("demo", help="generate a few traces, scan them, write a report")
     d.add_argument("--out")
