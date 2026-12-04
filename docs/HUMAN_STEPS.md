@@ -1,20 +1,18 @@
 # Human steps
 
-Only the owner can do these. Do them in order.
+Only the owner can do these. Do them in order. Replace `BRANCH` with `claude/tracefault-v0-2-upgrade-0tgiv0`.
 
-Release commit: 2990d44294cc605792705758c3e0cdbc1ff3b1ab on branch `claude/project-thread-n3u3hh`.
-
-1. Open a pull request from `claude/project-thread-n3u3hh` into `main` on GitHub. Read the diff. Merge with a merge commit, so the release commit stays in the history of `main`. The project coordinator may already have done this.
-2. Create the tag on the release commit. Either run `git fetch origin`, then `git tag -a v0.1.0-rc1 2990d44294cc605792705758c3e0cdbc1ff3b1ab -m "Release candidate 1"`, then `git push origin v0.1.0-rc1`, or create a pre-release with that tag on the GitHub releases page. The coordinator may already have done this.
-3. Run the secret scan once more: `gitleaks git -v .` in a fresh clone.
-4. Check that the CI run on the merge commit is green on the Actions page. The build agent ran every CI step locally and could not read the Actions page.
-5. Done 2026-11-26: the repo is public.
-6. Pages: not needed. The results page `docs/index.html` opens from disk. Turn on Pages from `/docs` only if you want it online.
-7. Upload `docs/social-preview.png` in Settings, General, Social preview. Fill in the About box from [GITHUB_ABOUT.md](GITHUB_ABOUT.md) and the topics from [topics.txt](topics.txt) if the coordinator did not.
-8. Pin the repo or list it in your profile README.
-9. Publish to PyPI with trusted publishing, if you want the package public. Check first that the name `tracefault` is free.
-10. Decide whether `docs/build/BUILD_PROMPT.md` stays public.
-11. Stretch: run `tracefault scan` on traces from a real agent and label 50 of them by hand. That gives the first numbers that do not depend on the generator.
-12. Stretch: embedding clustering needs a small model from huggingface.co, which was blocked in the build session. See [PROPOSALS.md](PROPOSALS.md).
-13. The build agent could not install the toolkit skills (the install was denied). It applied their rules by hand. Install them yourself if you want a second pass.
-14. Do the human checks listed at the end of the README.
+1. **Review and merge the pull request.** Open [pull request 4](https://github.com/shreyas-tech7/tracefault/pull/4), read the diff and the checklist in its body, mark it ready and merge it with a merge commit. Nothing was merged or tagged by the build session.
+2. **Check that the Pages source is "GitHub Actions".** Settings, Pages, Build and deployment, Source. Then run the `Pages` workflow once from the Actions tab (it also runs on every push to `main`). The site should be at https://shreyas-tech7.github.io/tracefault/ and the live demo at `/demo/`. The demo loads about 14 MB of Pyodide from the same site. It was tested here against a local copy only, so open it once and click Scan.
+3. **Check that the first CodeQL, Scorecard and record runs are green.** Actions tab. CodeQL ran green on the branch. Scorecard runs only on `main`. A new record run starts when `record/request.json` changes, or from the `Record` workflow's "Run workflow" button.
+4. **Spot-check 20 labeled cases.** Open `evals/cases.jsonl`, pick 20 ids at random, render each with `tracefault label-prep` (see [LABELING.md](LABELING.md)) and read the run without looking at the detector output. Compare with the `labels` field. Both labelers were the same model, so this is the check that matters most. Issue [#7](https://github.com/shreyas-tech7/tracefault/issues/7) tracks a bigger version.
+5. **Publish the GitHub release `v0.2.0` from `main`.** Releases, Draft a new release, create the tag `v0.2.0` on `main`, paste the v0.2.0 section of [CHANGELOG.md](../CHANGELOG.md), publish. `release.yml` builds the files and attaches them. The build session did not create or push any tag.
+6. **To publish on PyPI** (optional, free, and a version number cannot be reused once published): on pypi.org add a *pending trusted publisher* for the project `tracefault`, owner `shreyas-tech7`, repository `tracefault`, workflow `release.yml`, environment `pypi`. In the repository, create an environment named `pypi` and set the repository variable `PUBLISH_PYPI` to `true`. Do this before step 5. The name `tracefault` was free on 2026-12-04.
+7. **Delete the merged `claude/*` and `cleanup/*` branches** after the merge, from the Branches page. The build session never deletes branches.
+8. **Upload `docs/social-preview.png`** in Settings, General, Social preview. Fill in the About box from [GITHUB_ABOUT.md](GITHUB_ABOUT.md), set the website to the Pages URL and add the topics from [topics.txt](topics.txt).
+9. **Check the lab repo links.** The README names `agentbook` and `calibra-eval` in plain text because the build session could not confirm their URLs. Turn them into links if they exist.
+10. **Decide on the help-wanted issues.** [#5](https://github.com/shreyas-tech7/tracefault/issues/5), [#6](https://github.com/shreyas-tech7/tracefault/issues/6), [#7](https://github.com/shreyas-tech7/tracefault/issues/7) and the good first issue [#8](https://github.com/shreyas-tech7/tracefault/issues/8) were opened from [PROPOSALS.md](PROPOSALS.md).
+11. Optional: add free provider keys as repository secrets if you want to run other models. Nothing in this repo needs one.
+12. Optional: list the Action on the GitHub Marketplace (Release page, "Publish this Action").
+13. Decide whether `docs/build/BUILD_PROMPT.md` and `docs/build/v2/UPGRADE_PROMPT.md` stay public.
+14. Run `gitleaks detect --redact` on a fresh clone. The build session scanned the full history with gitleaks 8.18.4, found only false positives (see `docs/build/v2/DECISIONS.md`), and could not run the newer `gitleaks git` command.
