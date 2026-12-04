@@ -26,3 +26,7 @@ The sandbox could only fetch gitleaks 8.18.4, which has `detect` and `protect --
 ## Lab repos not linked individually
 
 The sandbox proxy returns 403 for any repo other than this one, so I could not confirm that agentbook and calibra-eval exist at the expected URLs. The README names them in plain text and links only the owner profile. The owner can turn them into links after a look.
+
+## Root folders record/ and embed/ stay
+
+The upload brief names `record/request.json` as the way to start a run, and both the record and embed workflows trigger on a push that changes their request file. Moving either file would start a run. They stay at the root, and everything else loose was removed (`logs/`, a stray package download).

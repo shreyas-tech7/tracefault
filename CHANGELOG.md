@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.2.0 (2026-12-04)
+
+- Real-model lane: tasks run by two small open models on a GitHub Actions CPU runner, recorded to a gzipped cache and replayed offline, byte for byte (`tracefault record`, `record-merge`).
+- Public lane: converter for the SWE-agent trajectories dataset (CC BY 4.0), 300 runs sampled with a fixed seed.
+- Blind double labeling of 160 real runs with kappa, per-detector confusion tables with Wilson intervals, and an outside check against the dataset's own resolved flag (`label-prep`, `label-merge`, `evalreal`).
+- Span-level pointing accuracy and a multi-fault interference table (`bench-extras`).
+- Embedding vs signature clustering comparison. Embeddings did not win, so they are not shipped.
+- `--baseline`, `--write-baseline` and `--markdown` on `scan`, a composite GitHub Action (`action.yml`) with a job summary.
+- Engineering: `mypy --strict` clean, property tests with Hypothesis, mutation testing on the loop and repeated-call detectors, coverage floor in CI, wheel build and fresh-venv install smoke test.
+- Supply chain: all actions pinned by commit SHA, least-privilege tokens, CodeQL, OpenSSF Scorecard, Dependabot, pip-audit, zizmor and actionlint in CI, release workflow with optional trusted PyPI publishing.
+- README now leads with real-model results. The scripted benchmark moved to its own section.
+- Repo hygiene: v1 build notes moved to `docs/build/v1/`, no personal names in files, SECURITY.md and CITATION.cff added.
+
 ## v0.1.0-rc1 (2026-11-21)
 
 Release commit: 2990d44294cc605792705758c3e0cdbc1ff3b1ab (pre-release tag v0.1.0-rc1 goes on this commit).

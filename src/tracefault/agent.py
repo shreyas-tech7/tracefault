@@ -300,6 +300,8 @@ class OllamaChat:
     """Chat against a local Ollama. Temperature 0, fixed seed, fixed context, short outputs."""
 
     def __init__(self, model: str, options: dict[str, Any], host: str = "http://127.0.0.1:11434"):
+        if not host.startswith(("http://127.0.0.1", "http://localhost")):
+            raise ValueError("OllamaChat talks only to a local Ollama over http")
         self.model, self.options, self.host = model, options, host
 
     def __call__(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
@@ -312,7 +314,9 @@ class OllamaChat:
                 "options": self.options,
             }
         ).encode()
-        req = urllib.request.Request(self.host + "/api/chat", body, {"Content-Type": "application/json"})
+        req = urllib.request.Request(  # noqa: S310  host checked in __init__
+            self.host + "/api/chat", body, {"Content-Type": "application/json"}
+        )
         with urllib.request.urlopen(req, timeout=900) as resp:  # noqa: S310  fixed local http host
             return normalize(json.loads(resp.read()))
 

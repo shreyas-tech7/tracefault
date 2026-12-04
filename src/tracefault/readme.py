@@ -253,8 +253,8 @@ def blocks(root: Path) -> dict[str, str]:
         ]
     )
     status = (
-        f"**Status:** v0.1.0-rc1 release candidate. Numbers come from `{FINAL}` "
-        f"({m['date']}, {m['model']}, seed {m['seed']})."
+        f"**Status:** v0.2.0. Real-model numbers come from `{REAL}` and `{RECSUM}`. "
+        f"Scripted numbers come from `{FINAL}` ({m['date']}, {m['model']}, seed {m['seed']})."
     )
     otel = f"Field names are pinned to: {OTEL_VERSION}"
     bt = final["by_type"]

@@ -14,3 +14,5 @@ graphify-out/
 audit*.jsonl
 mutants/
 .hypothesis/
+.coverage
+.mypy_cache/

@@ -3,7 +3,7 @@
 [![CI](https://github.com/shreyas-tech7/tracefault/actions/workflows/ci.yml/badge.svg)](https://github.com/shreyas-tech7/tracefault/actions/workflows/ci.yml)
 
 <!-- gen:status -->
-**Status:** v0.1.0-rc1 release candidate. Numbers come from `results/final-seed2026.json` (2026-11-21, none (rule detectors, synthetic traces), seed 2026).
+**Status:** v0.2.0. Real-model numbers come from `results/real-eval.json` and `results/record-summary.json`. Scripted numbers come from `results/final-seed2026.json` (2026-11-21, none (rule detectors, synthetic traces), seed 2026).
 <!-- /gen:status -->
 
 tracefault reads agent traces and finds the runs that went wrong, and why. It looks for eight failure types, groups the failures by signature and writes a static HTML report. `tracefault scan` exits with code 1 when it finds a failure, so it can gate a CI job.
