@@ -1,0 +1,8 @@
+title = "tracefault"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "The generic key rule matches the token-count attribute name in the SWE-agent converter."
+paths = ['''src/tracefault/public\.py''', '''mutants/.*''']

@@ -14,3 +14,7 @@
 ## Names removed from files
 
 The upload rule says no person's name goes into any file. v1 left a first name in LICENSE, pyproject authors, three docs and one test line. All now say "tracefault contributors" or "the owner". The license test line changed with the LICENSE text, not to make code pass. Earlier build history under docs/build/v1/ and docs/build/BUILD_PROMPT.md is left as written.
+
+## gitleaks version and false positives
+
+The sandbox could only fetch gitleaks 8.18.4, which has `detect` and `protect --staged` but no `git` subcommand. The pre-commit scan uses `gitleaks protect --staged --redact --verbose`. The first commit of this stage ran before I noticed the subcommand error, so I scanned the whole history right after: 317 hits, all rule `generic-api-key`, all on the word `tokens` in `public.py` (a token-count attribute) or in a `mutants/` copy that commit 1d60cde added by mistake and a later commit removed. No secret was found. `.gitleaks.toml` allowlists those two paths only. The history keeps the mutants copy because history is never rewritten here.
