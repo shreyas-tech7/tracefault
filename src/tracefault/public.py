@@ -53,6 +53,14 @@ def _text(t: Any) -> str:
     return t.get("text") or "" if isinstance(t, dict) and isinstance(t.get("text") or "", str) else ""
 
 
+def _issue(turns: list[dict[str, Any]]) -> str:
+    """The first user turn after the system prompt: the task, cut short."""
+    for t in turns:
+        if t.get("role") == "user":
+            return _text(t)[:600]
+    return ""
+
+
 def from_row(row: dict[str, Any], index: int) -> Trace:
     """One dataset row to one trace. Odd or hostile rows give a trace with only a root span."""
     row = row if isinstance(row, dict) else {}
@@ -117,6 +125,7 @@ def from_row(row: dict[str, Any], index: int) -> Trace:
             "tracefault.timing": "synthetic",
             "tracefault.tokens": "estimated_chars_div_4",
             "tracefault.turns": n,
+            "tracefault.prompt": _issue(turns),
         },
     )  # fmt: skip
     return Trace(tid, [root, *spans])

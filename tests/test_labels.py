@@ -18,7 +18,7 @@ def test_render_shows_task_limits_and_events_but_no_detector_names():
     text = label.render(trace(), "R001")
     assert text.startswith("RUN R001")
     assert "get_weather" in text and "ServiceUnavailable: 503" in text
-    assert "context_limit" in text and "allowed tools" in text
+    assert "context_limit" in text and "tools:" in text
     for name in (n for n in DETECTORS if n != "timeout"):  # `timeout` is also the limit's name
         assert name not in text, name
 

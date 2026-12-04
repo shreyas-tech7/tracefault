@@ -24,17 +24,27 @@ def clean(x: object, n: int = 160) -> str:
     return s if len(s) <= n else s[:n] + "..."
 
 
-def render(t: Trace, case_id: str, max_events: int = 40) -> str:
+def _tools_line(allowed: object, defs: list[Any]) -> str:
+    if not isinstance(allowed, list):
+        return f"tools: allowed not given, defined {clean(defs or 'not given', 300)}"
+    if sorted(map(str, allowed)) == sorted(map(str, defs)) or not defs:
+        short = ", ".join(map(str, allowed[:8])) + (
+            f", ... ({len(allowed)} in all)" if len(allowed) > 8 else ""
+        )
+        return f"tools: the same tools are allowed and defined: {clean(short, 200)}"
+    return f"tools: allowed {clean(allowed, 200)}; defined {clean(defs, 300)}"
+
+
+def render(t: Trace, case_id: str, max_events: int = 30) -> str:
     r = t.root.attrs
     lim = {k: r.get(f"tracefault.{k}", "not given") for k in ("context_limit", "budget_tokens", "timeout_s")}
     defs = [d.get("name") for d in r.get("gen_ai.tool.definitions", []) if isinstance(d, dict)]
     task = r.get("tracefault.prompt") or r.get("tracefault.task") or t.root.name
     lines = [
         f"RUN {case_id}",
-        f"task: {clean(task, 300)}",
+        f"task: {clean(task, 400)}",
         f"limits: context_limit={lim['context_limit']} budget_tokens={lim['budget_tokens']} timeout_s={lim['timeout_s']}",
-        f"allowed tools: {clean(r.get('tracefault.tools.allowed', 'not given'), 300)}",
-        f"defined tools: {clean(defs if defs else 'not given', 300)}",
+        _tools_line(r.get("tracefault.tools.allowed"), defs),
     ]
     n = 0
     for s in t.spans:
@@ -51,14 +61,14 @@ def render(t: Trace, case_id: str, max_events: int = 40) -> str:
             fin = fin[0] if isinstance(fin, list) and fin else fin
             lines.append(
                 f"[{n}] MODEL in={s.input_tokens} out={s.output_tokens} finish={clean(fin, 20)} "
-                f"says: {clean(s.attrs.get('tracefault.output_text', ''), 140)}"
+                f"says: {clean(s.attrs.get('tracefault.output_text', ''), 110)}"
             )
         else:
             args = clean(s.attrs.get("gen_ai.tool.call.arguments", ""), 120)
             res = (
                 f"ERROR {clean(s.error, 140)}"
                 if s.error
-                else f"ok: {clean(s.attrs.get('gen_ai.tool.call.result', ''), 120)}"
+                else f"ok: {clean(s.attrs.get('gen_ai.tool.call.result', ''), 90)}"
             )
             lines.append(f"[{n}] TOOL {clean(s.tool_name or s.name, 40)} {args} -> {res} ({s.duration:.1f}s)")
     for k in ("tracefault.stop_reason", "tracefault.exit_status"):
