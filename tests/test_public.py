@@ -1,0 +1,100 @@
+import gzip
+import json
+from pathlib import Path
+
+import pytest
+
+from tracefault import public
+from tracefault.detect import scan
+from tracefault.model import LLM, TOOL
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def row(turns, exit_status="submitted", model="swe-agent-llama-8b"):
+    t = [{"role": "system", "text": None, "system_prompt": "SETTING: you are a programmer"}]
+    for role, text in turns:
+        t.append({"role": role, "text": text, "system_prompt": None})
+    return {
+        "instance_id": "a__b-1",
+        "model_name": model,
+        "target": False,
+        "trajectory": t,
+        "exit_status": exit_status,
+        "generated_patch": "",
+        "eval_logs": "",
+    }
+
+
+def ai(cmd, talk="Let's go."):
+    return ("ai", f"{talk}\n```\n{cmd}\n```")
+
+
+def test_turns_become_llm_and_tool_spans():
+    tr = public.from_row(row([ai("ls -a"), ("user", "a b c"), ai("open x.py"), ("user", "[File: x.py]")]), 0)
+    assert [s.kind for s in tr.spans].count(LLM) == 2
+    tools = [s for s in tr.spans if s.kind == TOOL]
+    assert [s.tool_name for s in tools] == ["ls", "open"]
+    assert tools[1].attrs["gen_ai.tool.call.arguments"] == "open x.py"
+    assert all(s.error is None for s in tools)
+    assert tr.root.attrs["tracefault.source"] == "nebius/SWE-agent-trajectories"
+    assert tr.root.attrs["tracefault.timing"] == "synthetic"
+    assert scan(tr) == []
+
+
+@pytest.mark.parametrize(
+    "obs",
+    [
+        "bash: foo: command not found",
+        "No such file or directory",
+        "Traceback (most recent call last):",
+        "Your proposed edit has introduced new syntax error. Please read this error message carefully",
+    ],
+)
+def test_observation_errors(obs):
+    tr = public.from_row(row([ai("ls"), ("user", obs)]), 0)
+    assert [s.error is not None for s in tr.tools()] == [True]
+
+
+def test_three_failures_in_a_row_fire_the_loop_detector():
+    turns = []
+    for _ in range(3):
+        turns += [ai("python run.py"), ("user", "Traceback (most recent call last):\nValueError")]
+    assert "tool_error_loop" in {f.type for f in scan(public.from_row(row(turns), 0))}
+
+
+def test_no_code_block_is_a_model_call_only():
+    tr = public.from_row(
+        row([("ai", "I think we should wait."), ("user", "Your last command did not contain a code block")]),
+        0,
+    )
+    assert tr.tools() == [] and len(tr.llms()) == 1
+
+
+def test_exit_status_is_kept_and_ids_are_stable():
+    a = public.from_row(row([ai("ls"), ("user", "x")], exit_status="exit_context"), 5)
+    b = public.from_row(row([ai("ls"), ("user", "x")], exit_status="exit_context"), 5)
+    assert a.trace_id == b.trace_id and a.spans == b.spans
+    assert a.root.attrs["tracefault.exit_status"] == "exit_context"
+
+
+def test_hostile_rows_do_not_crash():
+    for bad in ({}, {"trajectory": "x"}, {"trajectory": [None, 5, {"role": "ai"}]}):
+        tr = public.from_row(bad, 0)
+        assert tr.root is not None
+
+
+def test_committed_sample_loads():
+    traces = public.load_sample(ROOT / "data" / "public" / "sample.jsonl.gz")
+    assert len(traces) >= 200
+    assert len({t.trace_id for t in traces}) == len(traces)
+    meta = json.loads((ROOT / "data" / "public" / "meta.json").read_text())
+    assert meta["license"] == "cc-by-4.0" and len(meta["revision"]) == 40
+
+
+def test_load_sample_rejects_bad_gzip(tmp_path):
+    p = tmp_path / "s.jsonl.gz"
+    with gzip.open(p, "wt") as f:
+        f.write("not json\n")
+    with pytest.raises(public.InputError):
+        public.load_sample(p)
