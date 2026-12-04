@@ -1,12 +1,15 @@
 {
-  "run_id": "r1-2026-12-04",
+  "run_id": "r2-persistent-2026-12-04",
   "models": ["qwen2.5:3b", "llama3.2:3b"],
   "tasks": 150,
   "seed": 7,
   "ctx": 4096,
   "budget": 6000,
   "timeout_s": 30.0,
-  "max_steps": 8,
+  "max_steps": 10,
   "num_predict": 200,
-  "shards": 5
+  "shards": 5,
+  "prompt": "persistent",
+  "mix": "multi",
+  "sticky_p": 0.3
 }

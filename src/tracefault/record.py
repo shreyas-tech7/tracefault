@@ -14,7 +14,7 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
-from .agent import CachedChat, OllamaChat, make_tasks, run_task
+from .agent import SYSTEMS, CachedChat, OllamaChat, make_tasks, run_task
 from .convert import to_jsonl
 
 BASE_TIME = 1_800_000_000.0
@@ -29,6 +29,9 @@ DEFAULT = {
     "max_steps": 8,
     "num_predict": 200,
     "shards": 1,
+    "prompt": "terse",
+    "mix": "single",
+    "sticky_p": 0.25,
 }
 
 
@@ -64,12 +67,13 @@ def run_shard(
     cpath = Path(cache) if cache else out / f"cache-{s}-{shard}.jsonl.gz"
     inner = OllamaChat(model, opts, host) if mode == "record" else None
     chat = CachedChat(inner, cpath, mode, model, opts)
-    tasks = make_tasks(req["seed"], req["tasks"])
+    tasks = make_tasks(req["seed"], req["tasks"], req["mix"], req["sticky_p"])
     traces = []
     for i in range(shard, len(tasks), req["shards"]):
         traces.append(
             run_task(chat, tasks[i], model=model, ctx=req["ctx"], budget=req["budget"],
-                     timeout_s=req["timeout_s"], t0=BASE_TIME + i * 1000.0, max_steps=req["max_steps"])
+                     timeout_s=req["timeout_s"], t0=BASE_TIME + i * 1000.0, max_steps=req["max_steps"],
+                     system=SYSTEMS[req["prompt"]])
         )  # fmt: skip
     if mode == "record":
         chat.save()

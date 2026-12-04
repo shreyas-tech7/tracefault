@@ -43,6 +43,13 @@ CITIES = ["Austin", "Oslo", "Lima", "Kyoto", "Cairo", "Perth", "Quito", "Riga"]
 TOPICS = ["refunds", "shipping", "passwords", "invoices", "returns", "warranty"]
 SYMBOLS = ["ACME", "GLOBEX", "INITECH", "UMBRA", "HOOLI"]
 SYSTEM = "You are a helpful assistant. Use the tools to answer. Answer in one short sentence."
+SYSTEMS = {
+    "terse": SYSTEM,
+    "persistent": (
+        "You are a diligent assistant. Use the tools to finish the task. If a tool fails, try again or "
+        "try another tool. Do not give up until the task is done. Then answer in one short sentence."
+    ),
+}
 ERRORS = [("503", "ServiceUnavailable: upstream returned 503"), ("400", "BadRequest: malformed request")]
 JUNK = "}{ 0x7f 0x00 ::: ####### null null undefined [object Object] ======"
 P_ERROR, P_HANG, P_JUNK = 0.12, 0.06, 0.06
@@ -59,11 +66,15 @@ class Task:
     hang_all: bool = False
 
 
-def make_tasks(seed: int, n: int) -> list[Task]:
+def make_tasks(seed: int, n: int, mix: str = "single", sticky_p: float = 0.25) -> list[Task]:
+    """Seeded tasks. `mix="multi"` adds tasks that need two or three chained tool calls."""
     rng = random.Random(f"tasks:{seed}")
+    kinds = ["weather", "order", "refund", "docs", "math", "stock"]
+    if mix == "multi":
+        kinds += ["refund_notify", "doc_email", "weather_calc", "price_math"]
     out = []
     for i in range(n):
-        kind = rng.choice(["weather", "order", "refund", "docs", "math", "stock"])
+        kind = rng.choice(kinds)
         if kind == "weather":
             p, allowed = f"What is the weather in {rng.choice(CITIES)}?", ["get_weather", "geocode"]
         elif kind == "order":
@@ -81,9 +92,21 @@ def make_tasks(seed: int, n: int) -> list[Task]:
                 f"Compute {rng.randint(11, 99)} * {rng.randint(11, 99)} + {rng.randint(1, 50)}.",
                 ["calculate"],
             )
+        elif kind == "refund_notify":
+            p = f"Look up order {rng.randint(1000, 9999)}. If it was delivered, refund it and email user@example.com. Say done."
+            allowed = ["lookup_order", "refund_order", "send_email"]
+        elif kind == "doc_email":
+            p = f"Find the help doc about {rng.choice(TOPICS)}, read it, and email its first line to team@example.com."
+            allowed = ["search_docs", "read_doc", "send_email"]
+        elif kind == "weather_calc":
+            p = f"Get the temperature in {rng.choice(CITIES)} and compute it times 2 plus 1."
+            allowed = ["get_weather", "calculate"]
+        elif kind == "price_math":
+            p = f"Get the latest price of {rng.choice(SYMBOLS)} and compute it times 3."
+            allowed = ["get_price", "calculate"]
         else:
             p, allowed = f"What is the latest price of {rng.choice(SYMBOLS)}?", ["get_price"]
-        sticky = rng.choice(allowed) if rng.random() < 0.25 else None
+        sticky = rng.choice(allowed) if rng.random() < sticky_p else None
         out.append(Task(f"task{i:04d}", p, allowed + HELPERS, sticky, rng.randrange(2**31)))
     return out
 
@@ -174,12 +197,13 @@ def run_task(
     timeout_s: float,
     t0: float,
     max_steps: int = 8,
+    system: str = SYSTEM,
 ) -> Trace:
     tid = _hex(f"{model}:{task.id}", 32)
     root_id = _hex(f"{tid}:root", 16)
     tools = tool_defs()
     server = ToolServer(task, task.seed)
-    messages: list[dict] = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": task.prompt}]
+    messages: list[dict] = [{"role": "system", "content": system}, {"role": "user", "content": task.prompt}]
     spans: list[Span] = []
     clock, stop = t0, "answer"
     for step in range(max_steps):
@@ -192,7 +216,11 @@ def run_task(
             Span(
                 tid, _hex(f"{tid}:llm{step}", 16), root_id, LLM, f"chat {model}", clock, clock + dur,
                 int(r.get("prompt_eval_count", 0)), int(r.get("eval_count", 0)), None, None,
-                {"gen_ai.request.model": model, "gen_ai.response.finish_reasons": [finish]},
+                {
+                    "gen_ai.request.model": model,
+                    "gen_ai.response.finish_reasons": [finish],
+                    "tracefault.output_text": str(msg.get("content") or "")[:300],
+                },
             )
         )  # fmt: skip
         clock += dur
@@ -206,7 +234,10 @@ def run_task(
                 args = {"_raw": str(args)}
             res = server.call(name, args)
             lat = timeout_s if res.kind == "hang" else res.latency
-            attrs: dict[str, Any] = {"gen_ai.tool.call.arguments": json.dumps(args, sort_keys=True)}
+            attrs: dict[str, Any] = {
+                "gen_ai.tool.call.arguments": json.dumps(args, sort_keys=True),
+                "gen_ai.tool.call.result": res.text[:300],
+            }
             if res.error_type:
                 attrs["error.type"] = res.error_type
             spans.append(
@@ -238,6 +269,30 @@ def run_task(
     return Trace(tid, [root, *spans])
 
 
+def normalize(resp: dict) -> dict:
+    """Keep only the deterministic parts of an Ollama reply.
+
+    Ollama puts a random `id` on every tool call. Two shards that record the same prompt would
+    then cache different replies, and the later steps (whose cache keys contain that id) would
+    miss on replay. Timestamps and load stats are dropped for the same reason.
+    """
+    m = resp.get("message") or {}
+    out_msg: dict[str, Any] = {"role": m.get("role", "assistant"), "content": m.get("content", "")}
+    calls = [
+        {
+            "function": {
+                "name": c.get("function", {}).get("name", ""),
+                "arguments": c.get("function", {}).get("arguments", {}),
+            }
+        }
+        for c in m.get("tool_calls") or []
+    ]
+    if calls:
+        out_msg["tool_calls"] = calls
+    keep = ("prompt_eval_count", "eval_count", "total_duration", "done_reason")
+    return {"message": out_msg, **{k: resp[k] for k in keep if k in resp}}
+
+
 class OllamaChat:
     """Chat against a local Ollama. Temperature 0, fixed seed, fixed context, short outputs."""
 
@@ -256,7 +311,7 @@ class OllamaChat:
         ).encode()
         req = urllib.request.Request(self.host + "/api/chat", body, {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=900) as resp:  # noqa: S310  fixed local http host
-            return json.loads(resp.read())
+            return normalize(json.loads(resp.read()))
 
 
 class CacheMiss(KeyError):

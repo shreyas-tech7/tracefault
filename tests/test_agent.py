@@ -77,6 +77,8 @@ def test_run_task_builds_valid_trace():
     assert tr.root.attrs["tracefault.tools.allowed"][:2] == ["get_weather", "geocode"]
     assert scan(tr) == []
     assert tr.llms()[0].input_tokens == 100
+    assert tools[0].attrs["gen_ai.tool.call.result"]
+    assert tr.llms()[-1].attrs["tracefault.output_text"] == "It is sunny."
 
 
 def test_max_steps_stops_a_looping_model():
@@ -133,3 +135,42 @@ def test_replay_gives_identical_trace(tmp_path):
 def test_calc_rejects_power_bombs():
     assert agent._calc("9**9**9") == "error: bad expression"
     assert agent._calc("2 + 3 * 4") == "14"
+
+
+def test_multi_mix_adds_chained_tasks_and_keeps_single_default():
+    single = agent.make_tasks(7, 40)
+    assert single == agent.make_tasks(7, 40, "single", 0.25)
+    multi = agent.make_tasks(7, 80, "multi", 0.3)
+    assert any("send_email" in t.allowed for t in multi)
+    assert sum(t.sticky is not None for t in multi) > sum(t.sticky is not None for t in single) * 0.5
+    assert agent.SYSTEMS["persistent"] != agent.SYSTEMS["terse"]
+
+
+def test_normalize_drops_random_ids_so_shards_agree():
+    raw1 = {
+        "model": "m",
+        "created_at": "t1",
+        "message": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": "call_aaa",
+                    "function": {"index": 0, "name": "get_price", "arguments": {"symbol": "A"}},
+                }
+            ],
+        },
+        "done": True,
+        "prompt_eval_count": 5,
+        "eval_count": 2,
+        "total_duration": 7,
+        "load_duration": 99,
+        "done_reason": "stop",
+    }
+    raw2 = json.loads(
+        json.dumps(raw1).replace("call_aaa", "call_bbb").replace('"t1"', '"t2"').replace("99", "98")
+    )
+    assert agent.normalize(raw1) == agent.normalize(raw2)
+    n = agent.normalize(raw1)
+    assert n["message"]["tool_calls"] == [{"function": {"name": "get_price", "arguments": {"symbol": "A"}}}]
+    assert n["total_duration"] == 7 and "created_at" not in n
