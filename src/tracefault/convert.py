@@ -11,8 +11,10 @@ Traces are untrusted input. Bad input raises `InputError` with the file and line
 
 from __future__ import annotations
 
+import gzip
 import json
 import math
+import zlib
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -76,7 +78,7 @@ def _float(v: Any, where: str) -> float:
 # OTLP attribute values ------------------------------------------------------
 
 
-def _value(v: dict) -> Any:
+def _value(v: dict[str, Any]) -> Any:
     if not isinstance(v, dict):
         return v
     if "stringValue" in v:
@@ -94,7 +96,7 @@ def _value(v: dict) -> Any:
     return None
 
 
-def _otlp_value(x: Any) -> dict:
+def _otlp_value(x: Any) -> dict[str, Any]:
     if isinstance(x, bool):
         return {"boolValue": x}
     if isinstance(x, int):
@@ -122,7 +124,7 @@ def _attrs(items: Any, where: str) -> dict[str, Any]:
     return out
 
 
-def _list(x: Any, where: str) -> list:
+def _list(x: Any, where: str) -> list[Any]:
     if x is None:
         return []
     if not isinstance(x, list):
@@ -141,7 +143,7 @@ def _span(**kw: Any) -> Span:
     return Span(**kw)
 
 
-def spans_from_otlp(doc: dict, where: str = "otlp") -> list[Span]:
+def spans_from_otlp(doc: dict[str, Any], where: str = "otlp") -> list[Span]:
     if not isinstance(doc, dict) or not isinstance(doc.get("resourceSpans"), list):
         raise InputError(f"{where}: no resourceSpans list")
     spans = []
@@ -185,7 +187,7 @@ def spans_from_otlp(doc: dict, where: str = "otlp") -> list[Span]:
     return spans
 
 
-def span_from_jsonl(obj: dict, where: str) -> Span:
+def span_from_jsonl(obj: dict[str, Any], where: str) -> Span:
     if not isinstance(obj, dict):
         raise InputError(f"{where}: not an object")
     for k in ("trace_id", "span_id", "start", "end"):
@@ -216,7 +218,7 @@ def span_from_jsonl(obj: dict, where: str) -> Span:
 
 
 def group(spans: list[Span]) -> list[Trace]:
-    by = defaultdict(list)
+    by: dict[str, list[Span]] = defaultdict(list)
     for s in spans:
         by[s.trace_id].append(s)
     return [Trace(tid, ss) for tid, ss in by.items()]
@@ -259,8 +261,14 @@ def load(path: str | Path, fmt: str = "auto") -> list[Trace]:
     try:
         if p.stat().st_size > MAX_BYTES:
             raise InputError(f"{p}: larger than {MAX_BYTES // 2**20} MB")
-        text = p.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as e:
+        if p.suffix == ".gz":
+            with gzip.open(p, "rt", encoding="utf-8") as f:
+                text = f.read(MAX_BYTES + 1)  # cap the decompressed size too
+            if len(text) > MAX_BYTES:
+                raise InputError(f"{p}: more than {MAX_BYTES // 2**20} MB after decompression")
+        else:
+            text = p.read_text(encoding="utf-8")
+    except (OSError, EOFError, UnicodeDecodeError, zlib.error) as e:
         raise InputError(f"{p}: cannot read ({e.__class__.__name__})") from e
     return parse_text(text, str(p), fmt)
 
@@ -268,7 +276,7 @@ def load(path: str | Path, fmt: str = "auto") -> list[Trace]:
 # Writers ---------------------------------------------------------------------
 
 
-def to_otlp(traces: list[Trace]) -> dict:
+def to_otlp(traces: list[Trace]) -> dict[str, Any]:
     out = []
     for t in traces:
         for s in t.spans:

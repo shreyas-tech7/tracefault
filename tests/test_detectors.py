@@ -267,3 +267,12 @@ def test_handoff_payload_given_as_an_object_is_read():
     assert not fired(t, "handoff_drop")
     t.spans[0].attrs["tracefault.handoff.payload"] = {"order_id": ""}
     assert fired(t, "handoff_drop")
+
+
+def test_repeated_calls_skips_an_error_and_keeps_counting():
+    """An error call in between must not end the scan (kills a continue->break mutant)."""
+    b = B()
+    b.tool("get_weather", args='{"id": 9}', error="boom")
+    for _ in range(3):
+        b.tool("get_weather", args='{"id": 1}')
+    assert [f.type for f in scan(b.build()) if f.type == "repeated_calls"] == ["repeated_calls"]

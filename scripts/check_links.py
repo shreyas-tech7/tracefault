@@ -22,8 +22,16 @@ SKIP_DIRS = {
     "graphify-out",
     ".pytest_cache",
     ".ruff_cache",
+    ".mypy_cache",
+    ".hypothesis",
+    "_site",
+    "dist",
+    "mutants",
 }
-SKIP_FILES = {ROOT / "docs" / "build" / "BUILD_PROMPT.md"}
+SKIP_FILES = {
+    ROOT / "docs" / "build" / "BUILD_PROMPT.md",
+    ROOT / "docs" / "build" / "v2" / "UPGRADE_PROMPT.md",
+}
 MD_LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HTML_LINK = re.compile(r'(?:href|src)="([^"]+)"')
 PLACEHOLDER = re.compile(r"<owner>|\bTODO\b|example\.com")

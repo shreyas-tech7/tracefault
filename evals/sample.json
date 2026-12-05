@@ -1,0 +1,805 @@
+{
+  "rows": [
+    {
+      "case_id": "R001",
+      "source": "record",
+      "trace_id": "16f053cccafe23d20c4a12db9dc92d7c"
+    },
+    {
+      "case_id": "R002",
+      "source": "record",
+      "trace_id": "672ab92c72a169af334c86009a25a6ac"
+    },
+    {
+      "case_id": "R003",
+      "source": "record",
+      "trace_id": "abedd2313d8b7c807ccd87ae792ec7e9"
+    },
+    {
+      "case_id": "R004",
+      "source": "public",
+      "trace_id": "a0c53a3d4f73cee49ba0bcbd63b58542"
+    },
+    {
+      "case_id": "R005",
+      "source": "public",
+      "trace_id": "5ee232be0f668f19a9a479a100a6f3a8"
+    },
+    {
+      "case_id": "R006",
+      "source": "public",
+      "trace_id": "aca47c3b28252222eec60c424a765826"
+    },
+    {
+      "case_id": "R007",
+      "source": "public",
+      "trace_id": "76d9bd72078e1d2340d4e44525f3c368"
+    },
+    {
+      "case_id": "R008",
+      "source": "public",
+      "trace_id": "738fb62d2e2d66b1163c1667b79e282c"
+    },
+    {
+      "case_id": "R009",
+      "source": "public",
+      "trace_id": "f9a3ae3070bca2b1d1e627de131c55f1"
+    },
+    {
+      "case_id": "R010",
+      "source": "public",
+      "trace_id": "b69f57099b03d0ff70ac2bd229d1685f"
+    },
+    {
+      "case_id": "R011",
+      "source": "public",
+      "trace_id": "e1d7ab8e2147e50d2714d15a03234b5f"
+    },
+    {
+      "case_id": "R012",
+      "source": "record",
+      "trace_id": "a5f4dde913d03fb0736e40290ada1435"
+    },
+    {
+      "case_id": "R013",
+      "source": "public",
+      "trace_id": "2f0ae912d22df3c38aae1802070edd2a"
+    },
+    {
+      "case_id": "R014",
+      "source": "public",
+      "trace_id": "0f549e8ace2f91d93c34e0f7e860fe88"
+    },
+    {
+      "case_id": "R015",
+      "source": "public",
+      "trace_id": "03a09b99ab5e27c7b0243ecb6bdecefd"
+    },
+    {
+      "case_id": "R016",
+      "source": "record",
+      "trace_id": "777cc85c5e2cfc74eecf6669850e9803"
+    },
+    {
+      "case_id": "R017",
+      "source": "public",
+      "trace_id": "22dfc3ace085ea86310b06af0197fe53"
+    },
+    {
+      "case_id": "R018",
+      "source": "record",
+      "trace_id": "d88f6a3a2058cb011f97d744805ab02c"
+    },
+    {
+      "case_id": "R019",
+      "source": "public",
+      "trace_id": "771f4a27d46bd3254055b20cbf0ae31b"
+    },
+    {
+      "case_id": "R020",
+      "source": "record",
+      "trace_id": "410fde76997493203962475a00743fb8"
+    },
+    {
+      "case_id": "R021",
+      "source": "public",
+      "trace_id": "36e28d2500dca60813bc24ef63e1f3f5"
+    },
+    {
+      "case_id": "R022",
+      "source": "record",
+      "trace_id": "3ef3ef82288fd5b36f7436dd0203e8bb"
+    },
+    {
+      "case_id": "R023",
+      "source": "record",
+      "trace_id": "bc08d9c76411272093a3a234d5522bdc"
+    },
+    {
+      "case_id": "R024",
+      "source": "record",
+      "trace_id": "88e9f9e08a3dc880f8487d567b478d37"
+    },
+    {
+      "case_id": "R025",
+      "source": "public",
+      "trace_id": "f6d3c6245d83d25d04864a270f6a7a86"
+    },
+    {
+      "case_id": "R026",
+      "source": "public",
+      "trace_id": "4291b0b3e787bd48a91b019edb206757"
+    },
+    {
+      "case_id": "R027",
+      "source": "public",
+      "trace_id": "a52e0a705b6dd49dc2218a0f15f1bc4a"
+    },
+    {
+      "case_id": "R028",
+      "source": "public",
+      "trace_id": "5b3dd67764bc41114f6b9d51dd05975e"
+    },
+    {
+      "case_id": "R029",
+      "source": "public",
+      "trace_id": "1ea7b0a183ee6659f31337262f6763a2"
+    },
+    {
+      "case_id": "R030",
+      "source": "record",
+      "trace_id": "5b14d5faf5e5332629306e43fb170064"
+    },
+    {
+      "case_id": "R031",
+      "source": "record",
+      "trace_id": "4f441ffcd22d53d2fb3f38112104520f"
+    },
+    {
+      "case_id": "R032",
+      "source": "public",
+      "trace_id": "6008a4c8328890064b284e9b98268ebb"
+    },
+    {
+      "case_id": "R033",
+      "source": "record",
+      "trace_id": "22ada985a1c975be62f6f149a6e3c469"
+    },
+    {
+      "case_id": "R034",
+      "source": "record",
+      "trace_id": "0118987a267306b1d9329736e4521a6a"
+    },
+    {
+      "case_id": "R035",
+      "source": "record",
+      "trace_id": "219f76bdee5b98f79ff9b9f503e70f43"
+    },
+    {
+      "case_id": "R036",
+      "source": "public",
+      "trace_id": "283ae54d6c1b87b2baf61ce0ea53b171"
+    },
+    {
+      "case_id": "R037",
+      "source": "record",
+      "trace_id": "2f918f7dd4ea6db587a88ad4fbc0994e"
+    },
+    {
+      "case_id": "R038",
+      "source": "public",
+      "trace_id": "1c37d07a7e6c9e88ebda1752b1602e1b"
+    },
+    {
+      "case_id": "R039",
+      "source": "public",
+      "trace_id": "6b43e5e2e68f8330e0eae264e025e1f6"
+    },
+    {
+      "case_id": "R040",
+      "source": "public",
+      "trace_id": "72709ad22f6390b5d38add26a3657cdf"
+    },
+    {
+      "case_id": "R041",
+      "source": "record",
+      "trace_id": "6bde271a3778e544948f4d9e2aee9bca"
+    },
+    {
+      "case_id": "R042",
+      "source": "record",
+      "trace_id": "0f94c2773dd0f8331c4598ec5cf16071"
+    },
+    {
+      "case_id": "R043",
+      "source": "record",
+      "trace_id": "852023c05659706e75d5e5245192b1e5"
+    },
+    {
+      "case_id": "R044",
+      "source": "record",
+      "trace_id": "2346168fc793225843d2b147466cd4ad"
+    },
+    {
+      "case_id": "R045",
+      "source": "record",
+      "trace_id": "2d7f0669550cc4d3837e02ec9150e508"
+    },
+    {
+      "case_id": "R046",
+      "source": "record",
+      "trace_id": "6a113023461d805c9a90892f1d9c1339"
+    },
+    {
+      "case_id": "R047",
+      "source": "record",
+      "trace_id": "56760859428d738ffa65471e632643f7"
+    },
+    {
+      "case_id": "R048",
+      "source": "public",
+      "trace_id": "2b9752963c83d6393f7d29567ead6148"
+    },
+    {
+      "case_id": "R049",
+      "source": "public",
+      "trace_id": "809879c4c34e7db2f061a615caac55dd"
+    },
+    {
+      "case_id": "R050",
+      "source": "public",
+      "trace_id": "7baf55b699f030bfeccb992ab4995347"
+    },
+    {
+      "case_id": "R051",
+      "source": "public",
+      "trace_id": "4fcfc8e2d96bf7276d287255cc817aaf"
+    },
+    {
+      "case_id": "R052",
+      "source": "record",
+      "trace_id": "f55bfec99e8d07dcd7b9658a2feac7df"
+    },
+    {
+      "case_id": "R053",
+      "source": "public",
+      "trace_id": "18c4e91c8dd0058c14186e13463db3b0"
+    },
+    {
+      "case_id": "R054",
+      "source": "public",
+      "trace_id": "cf0cdb909f800db50e4d423324ce78d2"
+    },
+    {
+      "case_id": "R055",
+      "source": "record",
+      "trace_id": "12223c579e7e9f53d4717a3ebe786edc"
+    },
+    {
+      "case_id": "R056",
+      "source": "record",
+      "trace_id": "7c2366843cd6aaf6843f63705489f6c6"
+    },
+    {
+      "case_id": "R057",
+      "source": "record",
+      "trace_id": "9a049413295bc684a5683e5ef0f1e8cb"
+    },
+    {
+      "case_id": "R058",
+      "source": "public",
+      "trace_id": "b4f511bcc86d3596805b82731427b678"
+    },
+    {
+      "case_id": "R059",
+      "source": "record",
+      "trace_id": "2a2e7e63a558ab404f226c4076b20c94"
+    },
+    {
+      "case_id": "R060",
+      "source": "record",
+      "trace_id": "1f755a682c06e1ddce398267e3ee0c62"
+    },
+    {
+      "case_id": "R061",
+      "source": "public",
+      "trace_id": "22dea31b96912da17aeaf1ccd9e078e5"
+    },
+    {
+      "case_id": "R062",
+      "source": "record",
+      "trace_id": "ab1fec32f8695e08557d8d0cdbca2a0a"
+    },
+    {
+      "case_id": "R063",
+      "source": "public",
+      "trace_id": "2d645daa89f07f32c22b75266bc3cc88"
+    },
+    {
+      "case_id": "R064",
+      "source": "public",
+      "trace_id": "055cea76a94f37ab07ef394ce8376278"
+    },
+    {
+      "case_id": "R065",
+      "source": "record",
+      "trace_id": "b793b621553bf75b01a76873db2cb4bf"
+    },
+    {
+      "case_id": "R066",
+      "source": "record",
+      "trace_id": "87b242e01c365771601d3cb6f230bc5c"
+    },
+    {
+      "case_id": "R067",
+      "source": "record",
+      "trace_id": "182f4f3ca1ac2abb1d2ba963577ac8db"
+    },
+    {
+      "case_id": "R068",
+      "source": "public",
+      "trace_id": "850918c6ccaa67d0d1ac1fa03ded99de"
+    },
+    {
+      "case_id": "R069",
+      "source": "public",
+      "trace_id": "5fe466f690d8e2af39749e667616979e"
+    },
+    {
+      "case_id": "R070",
+      "source": "record",
+      "trace_id": "0cb81fb70d908001fe46cf2a11a80a5c"
+    },
+    {
+      "case_id": "R071",
+      "source": "record",
+      "trace_id": "820f820a35ae2ea0ac7b3abaf8b72f37"
+    },
+    {
+      "case_id": "R072",
+      "source": "record",
+      "trace_id": "63ecbcb84161c72bf724b10f9aba9f55"
+    },
+    {
+      "case_id": "R073",
+      "source": "public",
+      "trace_id": "ad7a496482590574c324fabd730e649d"
+    },
+    {
+      "case_id": "R074",
+      "source": "public",
+      "trace_id": "1e0929758b932a4ec8a6a868f5da87fb"
+    },
+    {
+      "case_id": "R075",
+      "source": "record",
+      "trace_id": "7a91a05080b5e8b33b140fa78c716953"
+    },
+    {
+      "case_id": "R076",
+      "source": "public",
+      "trace_id": "6f6d76a5d6141293d771af2513b3af43"
+    },
+    {
+      "case_id": "R077",
+      "source": "public",
+      "trace_id": "8e04ca32984aa14cc1575f28f088a37c"
+    },
+    {
+      "case_id": "R078",
+      "source": "record",
+      "trace_id": "c11010d2455b329fe361ff0a64341f69"
+    },
+    {
+      "case_id": "R079",
+      "source": "public",
+      "trace_id": "8342d88b9eb0d26b29598e81b01b2f8b"
+    },
+    {
+      "case_id": "R080",
+      "source": "public",
+      "trace_id": "1b56244dc938186dc5e0d4f5bba03c7d"
+    },
+    {
+      "case_id": "R081",
+      "source": "record",
+      "trace_id": "efefccc4ee8d552172da440a4e02b47f"
+    },
+    {
+      "case_id": "R082",
+      "source": "record",
+      "trace_id": "a7db1b9ec8cbf1f18e80f685cd10a3ed"
+    },
+    {
+      "case_id": "R083",
+      "source": "public",
+      "trace_id": "63a2f03fe0856f0087c562e7a0f97c28"
+    },
+    {
+      "case_id": "R084",
+      "source": "public",
+      "trace_id": "372dbc9ab05603a0f11f7843a183697e"
+    },
+    {
+      "case_id": "R085",
+      "source": "record",
+      "trace_id": "5680aa8ca21778f241f5a9e38ccc9b3d"
+    },
+    {
+      "case_id": "R086",
+      "source": "public",
+      "trace_id": "5e39a727654b3addb000659726bac3c8"
+    },
+    {
+      "case_id": "R087",
+      "source": "record",
+      "trace_id": "3db02a948bf0613114b4d06230e81e38"
+    },
+    {
+      "case_id": "R088",
+      "source": "record",
+      "trace_id": "7304359a1ad4e27f3f836ccc930f4043"
+    },
+    {
+      "case_id": "R089",
+      "source": "public",
+      "trace_id": "d798474d6514881edc285c7593919318"
+    },
+    {
+      "case_id": "R090",
+      "source": "public",
+      "trace_id": "584aa6c1aaf13556eda3d35885c99c68"
+    },
+    {
+      "case_id": "R091",
+      "source": "record",
+      "trace_id": "dc0fec09796f564406a4cd60b77f9c50"
+    },
+    {
+      "case_id": "R092",
+      "source": "record",
+      "trace_id": "c159234274d4b7bb2df15abe5b1b81d8"
+    },
+    {
+      "case_id": "R093",
+      "source": "record",
+      "trace_id": "f591b830c144fea648adcdd5f5ff686c"
+    },
+    {
+      "case_id": "R094",
+      "source": "public",
+      "trace_id": "e43642e5b303dee9072854ff5ddace7c"
+    },
+    {
+      "case_id": "R095",
+      "source": "record",
+      "trace_id": "553244550bd09ed2b6235a9197d9beb7"
+    },
+    {
+      "case_id": "R096",
+      "source": "record",
+      "trace_id": "27957199f8f8f5c41ad7e711e8f92141"
+    },
+    {
+      "case_id": "R097",
+      "source": "record",
+      "trace_id": "d4662e1b7cacfa4c5fecaabfce405e3c"
+    },
+    {
+      "case_id": "R098",
+      "source": "record",
+      "trace_id": "27e459fa41bc5be71fe1601a9ea2238e"
+    },
+    {
+      "case_id": "R099",
+      "source": "public",
+      "trace_id": "c97dd0098e61a98e8f4b945c0728e600"
+    },
+    {
+      "case_id": "R100",
+      "source": "record",
+      "trace_id": "809a59830d3f272bca032065b57d81c3"
+    },
+    {
+      "case_id": "R101",
+      "source": "public",
+      "trace_id": "545de3b370d1a37f2433da44f382010d"
+    },
+    {
+      "case_id": "R102",
+      "source": "record",
+      "trace_id": "34634f1b7ea1fff9f82a845c20207bfc"
+    },
+    {
+      "case_id": "R103",
+      "source": "record",
+      "trace_id": "ad2555c7703ae08f4fe0324e3e3bc47b"
+    },
+    {
+      "case_id": "R104",
+      "source": "record",
+      "trace_id": "c2c78c9db91438ad03c43ecf32f66427"
+    },
+    {
+      "case_id": "R105",
+      "source": "record",
+      "trace_id": "a735f2c9268702d432a9470686a81a71"
+    },
+    {
+      "case_id": "R106",
+      "source": "public",
+      "trace_id": "6bd1f1d69ff5b057f01d020a6b177067"
+    },
+    {
+      "case_id": "R107",
+      "source": "public",
+      "trace_id": "5efa7e807bfc7b167d142a20c18e6fcb"
+    },
+    {
+      "case_id": "R108",
+      "source": "public",
+      "trace_id": "7e906f66566044b8da2bbd2c556160d6"
+    },
+    {
+      "case_id": "R109",
+      "source": "record",
+      "trace_id": "a16707c83bce6fdae60901cf00a143c9"
+    },
+    {
+      "case_id": "R110",
+      "source": "record",
+      "trace_id": "61c3bc53c44967f34167be6ba3ce481e"
+    },
+    {
+      "case_id": "R111",
+      "source": "public",
+      "trace_id": "10e0df9fe58552177e2402f75bc10fee"
+    },
+    {
+      "case_id": "R112",
+      "source": "record",
+      "trace_id": "5c287b1f6997d228c9d35c06313f6c00"
+    },
+    {
+      "case_id": "R113",
+      "source": "record",
+      "trace_id": "d11b3f3102d19eca2e8e8f296c8648fc"
+    },
+    {
+      "case_id": "R114",
+      "source": "record",
+      "trace_id": "e5d25674edec50ac717ab466142831ac"
+    },
+    {
+      "case_id": "R115",
+      "source": "public",
+      "trace_id": "d6a51fbd0a797927d3bd6f1d16f14c0e"
+    },
+    {
+      "case_id": "R116",
+      "source": "public",
+      "trace_id": "d88723c36582d9a986558fd9f95a6bc1"
+    },
+    {
+      "case_id": "R117",
+      "source": "record",
+      "trace_id": "ba4a227c0cbe3e6668c6a0603cb69f3e"
+    },
+    {
+      "case_id": "R118",
+      "source": "record",
+      "trace_id": "2ad81a16403fd9bbb2aaefba70c45360"
+    },
+    {
+      "case_id": "R119",
+      "source": "record",
+      "trace_id": "ba79a34fda3abf3cfeda9906c4f988e7"
+    },
+    {
+      "case_id": "R120",
+      "source": "public",
+      "trace_id": "ad01e68bb1b7fda3d9a8cada062af5ff"
+    },
+    {
+      "case_id": "R121",
+      "source": "record",
+      "trace_id": "ce147a335ebe382d92a18b702edb316a"
+    },
+    {
+      "case_id": "R122",
+      "source": "public",
+      "trace_id": "454824210d1de77362ef8e047edba501"
+    },
+    {
+      "case_id": "R123",
+      "source": "record",
+      "trace_id": "7ad5f3f6fee50fedd20225a1e89a1d77"
+    },
+    {
+      "case_id": "R124",
+      "source": "public",
+      "trace_id": "9d7ecd3b3d3069b56c84bc814eb07b14"
+    },
+    {
+      "case_id": "R125",
+      "source": "public",
+      "trace_id": "f161f7481b6c8dbb497c93906c1ad017"
+    },
+    {
+      "case_id": "R126",
+      "source": "record",
+      "trace_id": "f4563a5d23dd7c668d85a367c5cd3e2a"
+    },
+    {
+      "case_id": "R127",
+      "source": "record",
+      "trace_id": "062a535327605b739950821f50872b69"
+    },
+    {
+      "case_id": "R128",
+      "source": "public",
+      "trace_id": "154624f4ad06b3ffa4f8ab587055cea1"
+    },
+    {
+      "case_id": "R129",
+      "source": "record",
+      "trace_id": "c5e5a35d4666c640038ae49e2ebb0665"
+    },
+    {
+      "case_id": "R130",
+      "source": "public",
+      "trace_id": "ff0dd9f6f41254ee9b99cba7f992ba0b"
+    },
+    {
+      "case_id": "R131",
+      "source": "public",
+      "trace_id": "4f86e8e5fe8cb408eeeb38b34c87f73a"
+    },
+    {
+      "case_id": "R132",
+      "source": "public",
+      "trace_id": "e7b3e3cfaad6b313d078ddb076f58cb4"
+    },
+    {
+      "case_id": "R133",
+      "source": "record",
+      "trace_id": "1dcb575cea7aa1f4369774249eee09ad"
+    },
+    {
+      "case_id": "R134",
+      "source": "public",
+      "trace_id": "af89cc51bb8d47366f1eedc402393eb3"
+    },
+    {
+      "case_id": "R135",
+      "source": "public",
+      "trace_id": "08c09156cccd2481272bec50470c161a"
+    },
+    {
+      "case_id": "R136",
+      "source": "record",
+      "trace_id": "0233142ad0027eb06133a657e6357d07"
+    },
+    {
+      "case_id": "R137",
+      "source": "record",
+      "trace_id": "7f00435b230587239f93932b047e2ffc"
+    },
+    {
+      "case_id": "R138",
+      "source": "public",
+      "trace_id": "3e7d9f2d44bbd29c0f1af68ab4ea4b6f"
+    },
+    {
+      "case_id": "R139",
+      "source": "public",
+      "trace_id": "3d42911466de9d06e75cf288385f71e7"
+    },
+    {
+      "case_id": "R140",
+      "source": "public",
+      "trace_id": "05a19047c26664b76a42a69e48b931c2"
+    },
+    {
+      "case_id": "R141",
+      "source": "record",
+      "trace_id": "08f18a75eba76f52ae43724742f52fdf"
+    },
+    {
+      "case_id": "R142",
+      "source": "record",
+      "trace_id": "27a881dbed99c013f403632f25c31855"
+    },
+    {
+      "case_id": "R143",
+      "source": "public",
+      "trace_id": "b0387e4d6d7213450f9a89605d2225d5"
+    },
+    {
+      "case_id": "R144",
+      "source": "public",
+      "trace_id": "3ac9216e42a32a2438e84f669cd31453"
+    },
+    {
+      "case_id": "R145",
+      "source": "record",
+      "trace_id": "44d6bbbf002bcb1d97027390e9ca9891"
+    },
+    {
+      "case_id": "R146",
+      "source": "public",
+      "trace_id": "f0a45897b1603543bb209aab20ded260"
+    },
+    {
+      "case_id": "R147",
+      "source": "record",
+      "trace_id": "e0e6668394b151bdc5f42a9167d35472"
+    },
+    {
+      "case_id": "R148",
+      "source": "record",
+      "trace_id": "5381411f8227f07544d20c3aaf44d2d2"
+    },
+    {
+      "case_id": "R149",
+      "source": "public",
+      "trace_id": "7c1e9f99c6fbdf16751334bf69c7417b"
+    },
+    {
+      "case_id": "R150",
+      "source": "record",
+      "trace_id": "9e0c8ac532c9ac71bfdf5ee67f2f2082"
+    },
+    {
+      "case_id": "R151",
+      "source": "public",
+      "trace_id": "f9f204b05aaff680df4ed32b8e2016ff"
+    },
+    {
+      "case_id": "R152",
+      "source": "public",
+      "trace_id": "589477deb1f64e76af2aab96806c168f"
+    },
+    {
+      "case_id": "R153",
+      "source": "record",
+      "trace_id": "55437efbf3b3f2a3f2818399f616dd1d"
+    },
+    {
+      "case_id": "R154",
+      "source": "record",
+      "trace_id": "551325da064cfa009c9e039ed657a17b"
+    },
+    {
+      "case_id": "R155",
+      "source": "public",
+      "trace_id": "148c84d7b6a83c853eac9dca5d0fc954"
+    },
+    {
+      "case_id": "R156",
+      "source": "record",
+      "trace_id": "beb5cc5487964c1158f4eea3131b12cd"
+    },
+    {
+      "case_id": "R157",
+      "source": "public",
+      "trace_id": "c9dadeb68c0cdea03597a932e8be9cc4"
+    },
+    {
+      "case_id": "R158",
+      "source": "public",
+      "trace_id": "68f422d0f59a15aa5ae076a2108a2ef5"
+    },
+    {
+      "case_id": "R159",
+      "source": "public",
+      "trace_id": "00134c3c1256d7da4bd581a38a646c00"
+    },
+    {
+      "case_id": "R160",
+      "source": "public",
+      "trace_id": "3c5f9095c7e7c4647dbab54c3c7a944e"
+    }
+  ],
+  "seed": 11
+}

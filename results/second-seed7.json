@@ -182,9 +182,9 @@
     "clean_traces": 400,
     "cores_used": 1,
     "cost_usd": 0.0,
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
     "cpus_allowed": 1,
-    "date": "2026-11-21",
+    "date": "2026-12-04",
     "fault_mix": {
       "budget_exhaustion": 150,
       "context_overflow": 150,
@@ -198,7 +198,7 @@
     "fault_traces": 1200,
     "model": "none (rule detectors, synthetic traces)",
     "python": "3.11.18",
-    "seconds": 0.87,
+    "seconds": 1.01,
     "seed": 7,
     "thresholds": {
       "budget_exhaustion.ratio": 1.0,
@@ -209,7 +209,7 @@
       "tool_error_loop.min_errors": 3,
       "wrong_tool.min_offtask": 2
     },
-    "tool": "tracefault 0.1.0rc1",
+    "tool": "tracefault 0.2.0",
     "traces": 1600,
     "tune_seed": 1
   }

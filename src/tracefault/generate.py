@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import random
 from dataclasses import dataclass, field
+from typing import Any
 
 from .model import AGENT, LLM, TOOL, Span, Trace
 
@@ -67,6 +68,7 @@ class Step:
     error_type: str | None = None
     dur: float = 0.4
     result_tokens: int = 300
+    planted: bool = False  # a step the generator added for a fault; used for span-level truth
 
 
 @dataclass
@@ -74,7 +76,7 @@ class Plan:
     task: str
     steps: list[Step]
     timeout_s: float = 30.0
-    handoff: dict | None = None
+    handoff: dict[str, Any] | None = None
     root_error: str | None = None
     big_ratio: float | None = None  # context peak / limit for a planted overflow
     compaction: bool = False
@@ -152,27 +154,33 @@ def _plant(rng: random.Random, p: Plan, fault: str) -> None:
         n = rng.randint(3, 7)
         err = rng.choice(TOOL_ERRORS)
         if rng.random() < 0.25:  # two tools that both keep failing
-            loop = [Step(tools[k % 2], _args(rng), error=err, dur=0.2) for k in range(n)]
+            loop = [Step(tools[k % 2], _args(rng), error=err, dur=0.2, planted=True) for k in range(n)]
         else:
             args = _args(rng)
-            loop = [Step(tools[0], args, error=err, dur=0.2) for _ in range(n)]
+            loop = [Step(tools[0], args, error=err, dur=0.2, planted=True) for _ in range(n)]
         p.steps[i:] = loop
         if rng.random() < 0.5:
             p.root_error = f"agent gave up after {n} tool errors"
     elif fault == "repeated_calls":
         n = rng.randint(3, 6)
         s = _step(rng, rng.choice(tools), p.timeout_s)
-        p.steps[i:i] = [Step(s.tool, s.args, dur=s.dur, result_tokens=s.result_tokens) for _ in range(n)]
+        p.steps[i:i] = [
+            Step(s.tool, s.args, dur=s.dur, result_tokens=s.result_tokens, planted=True) for _ in range(n)
+        ]
     elif fault == "context_overflow":
         p.big_ratio = rng.uniform(0.88, 1.0)
     elif fault == "wrong_tool":
         n = rng.choices([1, 2, 3, 4], weights=[35, 35, 20, 10])[0]
         others = [t for k, v in TASKS.items() if k != p.task for t in v]
         for _ in range(n):
-            p.steps.insert(rng.randrange(1, len(p.steps) + 1), _step(rng, rng.choice(others), p.timeout_s))
+            at = rng.randrange(1, len(p.steps) + 1)  # same draw order as before
+            st = _step(rng, rng.choice(others), p.timeout_s)
+            st.planted = True
+            p.steps.insert(at, st)
     elif fault == "timeout":
         s = Step(rng.choice(tools), _args(rng), error=rng.choice(TIMEOUT_ERRORS))
         s.dur = round(p.timeout_s * rng.uniform(1.0, 1.25), 3)
+        s.planted = True
         if rng.random() < 0.6:
             s.error_type = "timeout"
         p.steps.insert(i, s)
@@ -183,7 +191,7 @@ def _plant(rng: random.Random, p: Plan, fault: str) -> None:
     elif fault == "unknown_tool":
         bad = rng.choice(HALLUCINATED)
         err = rng.choice(UNKNOWN_ERRORS).format(t=bad)
-        p.steps.insert(i, Step(bad, _args(rng), error=err, dur=0.05))
+        p.steps.insert(i, Step(bad, _args(rng), error=err, dur=0.05, planted=True))
     elif fault == "handoff_drop":
         pass  # handled in _handoff
 
@@ -192,7 +200,7 @@ def _handoff(rng: random.Random, p: Plan, fault: str | None) -> None:
     if fault != "handoff_drop" and rng.random() > 0.3:
         return
     required = ["customer_id", "order_id", "summary"]
-    payload: dict = {
+    payload: dict[str, Any] = {
         "customer_id": f"C{rng.randint(100, 999)}",
         "order_id": f"O{rng.randint(1000, 9999)}",
         "summary": "refund request",
@@ -208,9 +216,16 @@ def _handoff(rng: random.Random, p: Plan, fault: str | None) -> None:
     p.handoff = {"required": required, "payload": payload}
 
 
-def _render(rng: random.Random, p: Plan, fault: str | None, idx: int) -> Trace:
+def _render(
+    rng: random.Random,
+    p: Plan,
+    fault: str | tuple[str, ...] | None,
+    idx: int,
+    planted: list[str] | None = None,
+) -> Trace:
+    faults = {fault} if isinstance(fault, str) else set(fault or ())
     tid = _hex(rng, 32)
-    t = EPOCH + idx * 3600 + rng.randint(0, 3000)
+    t: float = EPOCH + idx * 3600 + rng.randint(0, 3000)
     spans: list[Span] = []
     root_id = _hex(rng, 16)
     context = rng.randint(800, 2000)
@@ -259,6 +274,8 @@ def _render(rng: random.Random, p: Plan, fault: str | None, idx: int) -> Trace:
         )
         t += st.dur + 0.01
         spans.append(s)
+        if st.planted and planted is not None:
+            planted.append(s.span_id)
         return s
 
     start = t
@@ -324,7 +341,7 @@ def _render(rng: random.Random, p: Plan, fault: str | None, idx: int) -> Trace:
         if peak > 0.92 * limit:
             limit = int(peak / 0.9)
     total = budget_used
-    if fault == "budget_exhaustion":
+    if "budget_exhaustion" in faults:
         budget = int(total / rng.uniform(1.0, 1.3) // 100 * 100)
     else:
         budget = int((total / rng.uniform(0.5, CLEAN_SPEND_MAX)) // 100 * 100 + 100)
@@ -364,12 +381,16 @@ def _render(rng: random.Random, p: Plan, fault: str | None, idx: int) -> Trace:
     return Trace(tid, [root] + spans)
 
 
-def generate(n_per_fault: int, n_clean: int, seed: int) -> tuple[list[Trace], dict[str, str | None]]:
+def generate(
+    n_per_fault: int, n_clean: int, seed: int, span_truth: dict[str, list[str]] | None = None
+) -> tuple[list[Trace], dict[str, str | None]]:
     """Make `n_per_fault` traces for each fault type plus `n_clean` clean traces.
 
     Returns the traces (in shuffled order) and the truth: trace id to fault type or None.
+    When `span_truth` is a dict, it is filled with trace id to the ids of the spans the
+    generator added for the fault (tool-step faults only).
     """
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # noqa: S311  seeded on purpose, reproducible data
     kinds: list[str | None] = [f for f in FAULTS for _ in range(n_per_fault)] + [None] * n_clean
     rng.shuffle(kinds)
     traces, truth = [], {}
@@ -379,7 +400,31 @@ def generate(n_per_fault: int, n_clean: int, seed: int) -> tuple[list[Trace], di
         if fault:
             _plant(rng, p, fault)
         _handoff(rng, p, fault)
-        tr = _render(rng, p, fault, idx)
+        planted: list[str] = []
+        tr = _render(rng, p, fault, idx, planted)
         traces.append(tr)
         truth[tr.trace_id] = fault
+        if span_truth is not None:
+            span_truth[tr.trace_id] = planted
+    return traces, truth
+
+
+def generate_multi(n_per_pair: int, seed: int) -> tuple[list[Trace], dict[str, tuple[str, str]]]:
+    """Traces with two planted faults each, `n_per_pair` for every unordered pair of types.
+
+    Returns the traces (shuffled) and the truth: trace id to the pair of fault types.
+    """
+    rng = random.Random(seed)  # noqa: S311  seeded on purpose, reproducible data
+    pairs = [(a, b) for i, a in enumerate(FAULTS) for b in FAULTS[i + 1 :] for _ in range(n_per_pair)]
+    rng.shuffle(pairs)
+    traces, truth = [], {}
+    for idx, pair in enumerate(pairs):
+        p = _base_plan(rng, rng.choice(sorted(TASKS)))
+        _add_clean_noise(rng, p)
+        for f in pair:
+            _plant(rng, p, f)
+        _handoff(rng, p, "handoff_drop" if "handoff_drop" in pair else None)
+        tr = _render(rng, p, pair, idx)
+        traces.append(tr)
+        truth[tr.trace_id] = pair
     return traces, truth
