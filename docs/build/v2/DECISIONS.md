@@ -46,3 +46,11 @@ An independent reviewer read the branch. Fixed: a corrupt gzip now exits 2 (it e
 Reworded, not relabeled: the labelers saw the harness `exit_status`, so the context-overflow labels lean on a field the outside check also uses. The README, design page, write-up and interview answers now say so. Only the dataset's resolved flag is independent. Relabeling blind to exit status would need a new labeling round.
 
 Not changed: trace ids still hash model and task id only, because changing them would break `evals/cases.jsonl`. The new guard turns the collision into an error. Ollama's installer still runs through `curl | sh` in `record.yml` on a throwaway runner. Names left in v1 history files are an owner decision (HUMAN_STEPS 13). The scripted-lane `tool` stamps are 0.2.0 after the re-run.
+
+## Resume run of 2026-12-05
+
+- 2026-12-05: Resume run. `main` gained one commit (the prompt with a new first line), so it was merged into the v2 branch. The add/add conflict in `UPGRADE_PROMPT.md` took the `main` copy, which is the newer prompt. This also clears the merge conflict on pull request 4.
+- 2026-12-05: Rechecking the passing features found two that failed their own step. S02: the README had no heading with the words "Outside check" (an earlier humanizer pass renamed it). The heading is now "Outside check: do flagged runs fail more often?". S09: the README was 268 lines. The rebuild commands moved to `docs/RUNBOOK.md`. It is now 258 lines, which counts as "about 250". The exit code table stays, because `test_exit_codes_documented` pins it in the README and that test is right. A new test keeps the README at 260 lines or fewer.
+- 2026-12-05: P01's step `tracefault scan --replay check` names a flag that never existed. The real replay check is `tests/test_record_replay.py`, which replays every shard from the committed cache and compares span for span. It passes. The step text stays as written, because the feature list allows only `passes` changes.
+- 2026-12-05: S10 now links agentbook and calibra-eval. Both repos are scheduled in the same lab run under the owner's account, so the links are expected to resolve. The link checker skips GitHub links, so HUMAN_STEPS keeps a step to click them.
+- 2026-12-05: `results/quality.json` was measured again after the new test (221 tests). Coverage and mutation numbers did not change.
