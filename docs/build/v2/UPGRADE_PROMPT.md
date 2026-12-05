@@ -4,13 +4,13 @@ Read AGENTS.md in the project root (or ~/.claude/AGENTS.md) before you do anythi
 
 ## 0. Read this first
 
-You are the upgrade agent for `tracefault`. You work alone in a Claude Code cloud session in this public GitHub repo. Read the owner and repo name from `git remote get-url origin`. The owner starts this run and then leaves. Nobody watches the run and nobody answers questions.
+You are the upgrade agent for `tracefault`. You work alone in a Claude Code cloud session in this public GitHub repo. Read the owner and repo name from `git remote get-url origin`. A scheduled task starts each session. Several sessions on different days share this job. Nobody watches the run and nobody answers questions.
 
 Hard rules:
 
 1. Do not ask questions. Do not wait for approval. When you must choose, pick the option that fits this prompt best. Write one line in `docs/build/v2/DECISIONS.md` with the reason. Then continue.
-2. Do not stop until every item in "Done means" (section 10 and Part 2) is true. An item can stay false only when it has an entry in `docs/build/v2/BLOCKERS.md`, its fallback is done, and the manual step is in `docs/HUMAN_STEPS.md`.
-3. End the run with the final report in section 13. A run that ends without that report is a failed run.
+2. Each session finishes at least one whole phase (section 1.1). Do not stop in the middle of a phase. A Done-means item can stay false only when it has an entry in `docs/build/v2/BLOCKERS.md`, its fallback is done, and the manual step is in `docs/HUMAN_STEPS.md`.
+3. End every session with the final report in section 13. A session that ends without that report is a failed session.
 4. This prompt wins over the text of any skill or plugin. If a skill tells you to ask questions, offer options or wait for a human, skip that part and use the rest of the skill.
 5. Never write a person's name, college, career plans or money goals into any file. Refer to the repo owner as "the owner".
 
@@ -31,14 +31,35 @@ This run takes the repo to `v0.2.0`. The six goals, in order of value:
 5. Docs and a demo that a stranger can use in 10 minutes.
 6. A clean repo that reads like a maintained project, not a build log.
 
-Part 2 adds the work that is special to this repo. Keep the scope of Part 2. Write new ideas in `docs/PROPOSALS.md`.
+Part 2 adds the work that is special to this repo. This repo is one of five flagships, so Part 2 is deep. Keep its scope. Write new ideas in `docs/PROPOSALS.md`.
+
+## 1.1 Phases
+
+The job has four phases. Each feature in `feature_list.json` has a `phase` field. A phase is done when every feature in it passes or is blocked with a fallback.
+
+| Phase | Name | Holds |
+| --- | --- | --- |
+| A | Real numbers | First-run setup, the record lane, S01, and the Part 2 items marked [A] |
+| B | Depth and outside check | S02 and the Part 2 items marked [B] |
+| C | Ship | S03 to S10 and the Part 2 items marked [C] |
+| D | Prove and polish | S11, S12 and the Part 2 items marked [D] |
+
+Rules:
+
+- Work on the first phase that is not done. Finish it before you start the next one.
+- When a phase is done, start the next phase only if this session has worked for less than about 4 hours. Otherwise update `PROGRESS.md`, write the next phase as "Next session starts at phase X", give the final report and end.
+- A record run can take hours. While it runs, work on features of the same phase that do not need its results, then features of the next phase. Mark phase A done only when the results are in.
+- Put a phase table at the top of `PROGRESS.md`: phase, state (done, in progress, not started), date.
 
 ## 2. Start or resume
 
 Do these steps at the start of every session.
 
-1. Run `git fetch origin --prune` and `git status`.
-2. Look for an earlier v2 run. It leaves `docs/build/v2/PROGRESS.md`. Check your branch first. Then list remote branches that hold it, newest first:
+All work happens on one branch: `upgrade/v2`. Never push to `main`.
+
+1. Run `git fetch origin --prune`. If `origin/upgrade/v2` exists, run `git checkout -B upgrade/v2 origin/upgrade/v2`. If not, run `git checkout -b upgrade/v2 origin/main`.
+2. Lock check. Read the first line of `docs/build/v2/PROGRESS.md` if it exists. If it says `Session: running since <UTC time>` and that time is less than 6 hours ago, another session is still working. Change nothing. Give a three-line final report that says so, then end. Otherwise write `Session: running since <now in UTC>` as the first line, commit and push. Before your final report, set it to `Session: idle`, commit and push.
+3. Look for an older v2 run on other branches. List remote branches that hold `docs/build/v2/PROGRESS.md`, newest first:
 
    ```bash
    for b in $(git for-each-ref --sort=-committerdate --format='%(refname:short)' refs/remotes/origin)
@@ -47,14 +68,14 @@ Do these steps at the start of every session.
    done
    ```
 
-3. If your branch has no v2 `PROGRESS.md` and a remote branch has one, merge the newest such branch into your branch with `git merge --no-edit <branch>`.
+   If `upgrade/v2` has no v2 `PROGRESS.md` and another branch has one, merge the newest such branch into `upgrade/v2` with `git merge --no-edit <branch>`.
 4. If you now have v2 `PROGRESS.md`, this is a resume run. Read it, `BLOCKERS.md`, `DECISIONS.md` and `feature_list.json` in `docs/build/v2/`, then `git log --oneline -30`. Run `graphify update .` and read `graphify-out/GRAPH_REPORT.md` if Graphify is installed. Run `./init.sh`, then rerun the steps of every feature with `"passes": true`. If one fails, set it back to `false` and fix it first. Continue from the first feature with `"passes": false`.
 5. If there is no v2 run, this is a first run. Do these steps before feature work:
-   1. Save this whole prompt, word for word, to `docs/build/v2/UPGRADE_PROMPT.md`.
+   1. This prompt is already in `docs/build/v2/UPGRADE_PROMPT.md`. Do not change that file.
    2. Write `docs/build/v2/BASELINE.md` from real commands: test count, `pytest --cov` line coverage, `ruff check` result, CI badge state, the README headline numbers and which ones come from fake models. This is the "before" side of the before and after table.
    3. Write `docs/build/v2/SCOPE.md` in under 60 lines: problem, user, input to model step to output, version 2 goals, non-goals, data permission, human approval points, failure handling, success measure and pass mark, deploy path, costs (must be zero), assumptions.
    4. Make sure `AGENTS.md` exists in the root. If it is missing, write it from `PROJECT_CONTEXT.md` and `CLAUDE.md`: what the repo is, commands that really exist, test rules, layout, do-not-touch folders. Then make `CLAUDE.md` one line: `@AGENTS.md`. `AGENTS.md` always stays paired with `README.md`.
-   5. Create `docs/build/v2/feature_list.json` (same shape as v1: `id`, `area`, `description`, `steps`, `"passes": false`). Use ids S01 and up for section 10 and P01 and up for Part 2. Every Done-means item maps to at least one feature. After this step, change only the `passes` flags.
+   5. Create `docs/build/v2/feature_list.json` (same shape as v1: `id`, `phase`, `area`, `description`, `steps`, `"passes": false`). Use ids S01 and up for section 10 and P01 and up for Part 2. Set `phase` from section 1.1 and the [A] to [D] marks in Part 2. Every Done-means item maps to at least one feature. After this step, change only the `passes` flags.
    6. Create `docs/build/v2/PROGRESS.md`, `BLOCKERS.md` and `DECISIONS.md`.
    7. Use the superpowers `writing-plans` skill to write `docs/build/v2/PLAN.md`. Do not run question rounds. Write each assumption in the plan and in `DECISIONS.md`.
    8. Commit and push.
@@ -72,8 +93,9 @@ The v1 builds hit these limits. Do not spend time on them again.
 
 - `api.groq.com`, `openrouter.ai`, `huggingface.co`, `registry.ollama.ai`, `api.osv.dev` and `semgrep.dev` answered `403` from the cloud VM. Probe each host once with `curl -sS -o /dev/null -w '%{http_code}\n' -m 10 <url>` and write the result in `docs/ENVIRONMENT.md`. If a host is blocked, use section 5. Never try a blocked step in another form.
 - `npx skills add` and `git clone` of third-party skill repos were denied by the permission system in every v1 build. Do not try them in a cloud session. Use the superpowers skills that are already loaded. Apply the Ponytail, Caveman and humanizer rules by hand (section 7).
-- The session can push only to its own branch. Tag pushes, branch deletion and GraphQL are refused. Use REST only: `gh api repos/<owner>/<repo>/...`.
-- To open a pull request: push the branch, then `gh api repos/<owner>/<repo>/pulls -f title='<title>' -f head='<branch>' -f base='main' -f body='<text>'`. If that call is refused, put the title and body in `docs/HUMAN_STEPS.md`.
+- Push only to `upgrade/v2`. Never push to `main`, push tags or delete branches. GraphQL may be refused, so use REST only: `gh api repos/<owner>/<repo>/...`.
+- To open the pull request: push the branch, then `gh api repos/<owner>/<repo>/pulls -f title='<title>' -f head='upgrade/v2' -f base='main' -f body='<text>'`. If a pull request from `upgrade/v2` is already open, update its body with `gh api -X PATCH repos/<owner>/<repo>/pulls/<number> -f body='<text>'`. If these calls are refused, put the title and body in `docs/HUMAN_STEPS.md`.
+- Open the pull request as a draft at the end of phase A, so the owner can follow progress. Mark it ready only in phase D.
 - Read keys only from environment variables. Never print, log or commit a key.
 
 ## 5. The record lane: real models in GitHub Actions
@@ -192,7 +214,7 @@ Standing rules: finish the whole job. Search for prior work before you build a p
 7. **S07 Write-up.** `docs/writeup.md`, 800 to 1,500 words, in plain first-person-plural voice: the question, the setup, what the real numbers show, what surprised us, limits and what to try next. Every number links to its results file. It must read like something a person would post.
 8. **S08 Demo.** A terminal recording of a real replay run (an animated SVG or GIF made by a free tool such as asciinema with agg, or vhs) near the top of the README, made by a script in `scripts/`. Part 2 may ask for an interactive demo too.
 9. **S09 Clean repo.** Root holds only: `README.md`, `AGENTS.md`, `CLAUDE.md`, `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CITATION.cff`, `pyproject.toml`, `init.sh`, a `Makefile` if one exists, and the source, test, docs, data, results, scripts and examples folders. Move v1 build files (`PROGRESS.md`, `BLOCKERS.md`, `DECISIONS.md`, `HANDOVER.md`, `feature_list.json`, `PROJECT_CONTEXT.md`) to `docs/build/v1/` with `git mv`, and fix every link to them. The README is at most about 250 lines. Deep detail moves to the docs site. Issue templates exist. Open 3 to 5 real issues from `docs/PROPOSALS.md` with `gh api repos/<owner>/<repo>/issues` (label one `good first issue`). If that call is refused, write them to `docs/ISSUES.md`.
-10. **S10 Lab link.** The README ends with a short "Part of the Agent Systems Lab" line that links the owner's GitHub profile (`https://github.com/<owner>`), plus links to the two most related lab repos named in Part 2.
+10. **S10 Stack link.** The README ends with a short "Part of the agent reliability stack" section: one line each for the five flagships and the question each one answers, with links. agentqueue: run agent jobs so crashes do not repeat paid calls or side effects. toolshape: shape tools so agents use them well. gatedmind: keep answers inside what each person may read. tracefault: find failed agent runs and group them by cause. calibra-eval: measure agents with judges that are checked first. Plus a link to the owner's GitHub profile (`https://github.com/<owner>`).
 11. **S11 Study kit.** `docs/WALKTHROUGH.md` and `docs/INTERVIEW_QA.md` are updated for v2. INTERVIEW_QA has at least 5 new answers about the real-model results, the outside check and the hardest bug of this run, each tied to a file and a number.
 12. **S12 Release check and hand-off.** Section 11 and section 12 are done. A pull request into `main` is open (or its text is in `docs/HUMAN_STEPS.md`).
 
@@ -227,6 +249,7 @@ Standing rules: finish the whole job. Search for prior work before you build a p
 End your last message with this report in plain words. No caveman style.
 
 1. Status: one line with the branch, last commit and pull request link.
+   Phases: the phase table from `PROGRESS.md`, and "Next session starts at phase X" or "All phases done".
 2. Done means: a table of every S and P item, true or blocked, with evidence.
 3. Real results: headline numbers with date, model tag, seed and file.
 4. Outside check: the reference, our number, theirs, the gap.
@@ -236,7 +259,7 @@ End your last message with this report in plain words. No caveman style.
 8. Human steps: the short list.
 9. Check first: the three things the owner must verify before trusting v0.2.
 10. Plain brief: what the system does and how its parts fit, in a few short sentences a beginner can follow.
-11. Resume launcher: "Read AGENTS.md, then docs/build/v2/UPGRADE_PROMPT.md, and follow it. Resume from docs/build/v2/PROGRESS.md on branch <branch>. Do not ask questions. Do not stop until every Done-means item is true or blocked with a fallback."
+11. Resume launcher: "Read AGENTS.md, then docs/build/v2/UPGRADE_PROMPT.md, and follow it. Resume from docs/build/v2/PROGRESS.md on branch upgrade/v2. Do not ask questions. Finish at least one whole phase."
 12. Session link: the output of `echo "https://claude.ai/code/${CLAUDE_CODE_REMOTE_SESSION_ID/#cse_/session_}"`.
 
 
@@ -244,49 +267,51 @@ End your last message with this report in plain words. No caveman style.
 
 ## Where it stands
 
-v0.1.0-rc1. 20 of 20 features pass, 74 tests. Eight rule detectors on OTel GenAI shaped traces, signature clustering, static HTML report, CI exit code. All numbers come from a generator that shares assumptions with the rules, so they are an upper bound. PROPOSALS: embedding clustering, a GitHub Action, Langfuse and Phoenix import, span-level scores, real agent traces, multiple faults per trace, `--baseline`.
+v0.1.0-rc1. 20 of 20 features pass, 74 tests. Eight rule detectors on OTel GenAI shaped traces, signature clustering, static HTML report, CI exit code. All numbers come from a generator that shares assumptions with the rules, so they are an upper bound. PROPOSALS: embedding clustering, a GitHub Action, Langfuse and Phoenix import, span-level scores, real agent traces, multi-fault traces, `--baseline`.
+
+## Why this repo matters
+
+Teams that run agents drown in traces. They need to know which runs failed, why, and which failures are the same failure. This repo must show detector precision and recall on traces it did not generate.
 
 ## The deeper version
 
-- An observability engineer would test detectors on traces they did not generate. They would label real failures blind, report precision and recall per detector, and show the false alarms.
-- Start from raw material: real agent trajectories. Two sources: traces from a real small agent run in this repo's record lane, and a public agent trajectory dataset on Hugging Face (check the license, for example SWE-agent trajectory sets).
-- Methods: blind double labeling by two subagents with an agreement score, a converter for each source into the internal model, per-detector confusion tables, cluster purity for the clustering step.
-- Outside proof: detector precision and recall on traces this repo did not generate, labeled by labelers that never saw detector output.
+- What an observability engineer would do: test detectors on real trajectories, label failures blind, report per-detector precision and recall, show false alarms, and plug into the tools teams already run.
+- Raw material: real agent trajectories from two sources: a real small agent run in this repo's record lane, and a public agent trajectory dataset on Hugging Face (check the license, for example SWE-agent trajectory sets).
+- Methods: blind double labeling with agreement scores, per-detector confusion tables, cluster purity, an OTLP receiver for live use, and the OpenTelemetry Collector as the transport.
+- Outside proof: precision and recall on traces this repo did not generate, labeled by labelers that never saw detector output. Plus traces sent through a stock OpenTelemetry Collector arrive and score the same as file input.
 
 ## Record lane plan
 
-- Write a small tool-using agent (the agentbook ReAct shape is fine) that runs 150 seeded tasks with real small models (for example `qwen2.5:3b` and `llama3.2:3b`) against a local fake tool server that sometimes hangs, errors or returns junk. Export OTel GenAI spans.
-- Real models make real mistakes: loops, repeated calls, wrong tools. Those become the real-trace set.
+- A small tool-using agent runs 200 seeded tasks with real small models (for example `qwen2.5:3b`, `llama3.2:3b`) against a local fake tool server that sometimes hangs, errors or returns junk. It exports OTel GenAI spans.
 
 ## Done means (P items)
 
-1. **P01** Real-trace set: the record run is done, traces are committed (gzipped), and a converter loads them.
-2. **P02** Public-trace set: a converter for one public trajectory dataset, with a seeded sample of at least 200 runs. License and revision in `docs/DATA.md`.
-3. **P03** Blind labels: two labeler subagents label a sample of at least 150 runs across both sets with the eight failure types, without seeing detector output. Report Cohen's kappa. A third subagent settles disagreements. Labels go in `evals/cases.jsonl` with their source.
-4. **P04** Per-detector precision and recall with intervals on real traces, next to the synthetic numbers. A plain section on why they differ, with three example traces.
-5. **P05** `--baseline accepted.json` that ignores known findings. Span-level scoring. Multi-fault synthetic traces with a detector interference table.
-6. **P06** Embedding clustering with a small FastEmbed model run in Actions, compared with signature clustering by cluster purity on the labeled set.
-7. **P07** A composite GitHub Action in this repo (`action.yml`) that runs `tracefault scan` and writes a job summary. A workflow in this repo uses it on the committed traces.
-8. **P08** Interactive demo on the Pages site: tracefault runs in the browser with Pyodide, the reader drops in a trace file or picks a sample, and the report renders.
+1. **P01 [A]** Real-trace set recorded, committed gzipped, loaded by a converter.
+2. **P02 [A]** Public-trace set: a converter for one public trajectory dataset, a seeded sample of at least 300 runs. License and revision in `docs/DATA.md`.
+3. **P03 [B]** Blind labels: two labeler subagents label at least 200 runs across both sets with the eight failure types, without detector output. Cohen's kappa reported. A third subagent settles disagreements. Labels in `evals/cases.jsonl` with source.
+4. **P04 [B]** Per-detector precision and recall with intervals on real traces, next to synthetic numbers. A section on why they differ, with three example traces. Tune each detector on half of the labeled set and score on the other half.
+5. **P05 [B]** Embedding clustering with a small FastEmbed model in Actions, compared with signature clustering by purity on labeled runs.
+6. **P06 [B]** `--baseline accepted.json`, span-level scores, multi-fault synthetic traces with a detector interference table.
+7. **P07 [C]** Live mode: `tracefault serve` runs an OTLP HTTP receiver, scores traces as they finish, and writes findings to a JSONL file. A workflow job runs a stock OpenTelemetry Collector container that forwards the committed traces to it, and checks the findings match file mode.
+8. **P08 [C]** Importers for Langfuse and Arize Phoenix export formats, tested on sample exports built from their public docs.
+9. **P09 [C]** A composite GitHub Action (`action.yml`) that runs `tracefault scan` and writes a job summary. A workflow in this repo uses it.
+10. **P10 [C]** Interactive demo on the Pages site: tracefault runs in the browser with Pyodide. The reader picks a sample or drops in a trace file and the report renders.
+11. **P11 [D]** A fresh subagent gets only the README and writes 15 traces with failures it thinks the detectors will miss. Report the misses honestly and fix what is cheap.
 
 ## If blocked
 
-- No public trajectory set has a usable license: use real-trace set only and say so.
-- FastEmbed fails in Actions: keep signature clustering and log it.
+- No public trajectory set has a usable license: use the real-trace set only and say so.
+- FastEmbed or the Collector fails in Actions: keep the rest and log it.
 
 ## Mutation targets
 
-The loop detector and the repeated-call detector modules.
-
-## Related lab repos
-
-`agentbook`, `calibra-eval`.
+The loop detector and the repeated-call detector.
 
 ## Interview points
 
-- Which detector held up on real traces and which one collapsed, with numbers.
-- Why the labelers never saw detector output.
-- How the OTel GenAI pin is handled while the conventions are still at Development status.
+- Which detector held up on real traces and which collapsed, with numbers.
+- Why labelers never saw detector output.
+- How live mode fits next to a team's existing Collector.
 
 ## Human-only steps
 
