@@ -1,6 +1,19 @@
 # Decisions
 
 One line per choice: the options weighed and the reason.
+New entries use the numbered format, newest on top, right after the --- line.
+
+---
+
+## D-001: December 2026 cleanup
+- Date: 2026-12-02
+- Status: Accepted
+- Decision: December 2026 cleanup: standard files, CI checks, fixes listed in PR.
+- Why: Every repo gets the same agent rules (AGENTS.md), a runbook, line-ending rules and a secret scan in CI. Agents and the owner find the same things in the same place. No SCOPE.md or evals: tracefault runs no agent and makes no model calls.
+- Options we skipped: Leave the repo as it was (no shared rules, no secret scan in CI). Rewrite the README by hand (it would break the generated blocks and the README tests).
+- Undo cost: low. Revert the merge commit.
+
+## Earlier choices (2026-11-21 build)
 
 - 2026-11-21 Name: `tracefault` (options tracefault, loopwatch). PyPI and npm both answer 404 for tracefault on 2026-11-21, and the repo already has that name.
 - 2026-11-21 Branch: `claude/project-thread-n3u3hh` (options claude/build-tracefault from the brief, or the branch the session allows). The session only allows pushes to claude/project-thread-n3u3hh, and the brief says to use the allowed branch and log it.
