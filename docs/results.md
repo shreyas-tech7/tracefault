@@ -93,11 +93,11 @@ Seed 2026, run of 2026-12-04, file `results/extras-seed2026.json`. Scripted lane
 
 ## Before and after
 
-Measured 2026-12-04 by `scripts/quality.py`, file `results/quality.json`.
+Measured 2026-12-05 by `scripts/quality.py`, file `results/quality.json`.
 
 | Signal | v0.1.0-rc1 | This release |
 | --- | --- | --- |
-| Tests | 131 | 220 |
+| Tests | 131 | 221 |
 | Line coverage | 94% | 91% |
 | `mypy --strict` | not run | clean |
 | Mutation score (loop and repeated-call detectors) | not run | 94.4% of 54 mutants |

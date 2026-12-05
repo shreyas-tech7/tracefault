@@ -167,3 +167,11 @@ def test_link_check_passes():
         timeout=60,
     )
     assert r.returncode == 0, r.stdout
+
+
+def test_runbook_holds_what_the_readme_links_to():
+    """Broken case: the README points to rebuild steps that no page holds."""
+    runbook = (ROOT / "docs" / "RUNBOOK.md").read_text()
+    assert "tracefault bench --seed 2026" in runbook and "tracefault tune --write-thresholds" in runbook
+    readme = (ROOT / "README.md").read_text()
+    assert "### Outside check" in readme and len(readme.splitlines()) <= 260

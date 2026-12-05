@@ -2,6 +2,17 @@
 
 How to run the pieces that need the network or a runner. Everything else runs offline with `./init.sh`.
 
+## Rebuild the scripted numbers
+
+These run offline and rewrite every generated block in the README.
+
+```bash
+.venv/bin/tracefault tune --write-thresholds      # seed 1 only
+.venv/bin/tracefault bench --seed 2026 --out results/final-seed2026.json
+.venv/bin/tracefault bench --seed 7 --out results/second-seed7.json
+.venv/bin/tracefault readme                       # rewrites the number blocks in the README
+```
+
 ## Record a new run of real models
 
 1. Edit `record/request.json`: set a new `run_id`, the models, `tasks`, `shards`, `seed` and the options.

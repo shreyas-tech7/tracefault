@@ -91,12 +91,11 @@ On real traces the detectors raise far more false alarms than the scripted check
 
 ### Why the numbers differ, with three example traces
 
-
 - **`repeated_calls` false alarms on public runs.** Run R017 scrolls the same file view three times with identical arguments. That is normal navigation for that agent and the run resolved its task. The rule cannot tell polling from being stuck.
 - **`context_overflow` misses.** Run R004 ended with the dataset's own `exit_context` status, which the labelers could see, so they marked it. The trace declares no context limit, so the detector, which needs a limit or a `length` finish, stayed quiet. Add `tracefault.context_limit` to the root span and it can fire.
 - **`budget_exhaustion` "false alarms" on recorded runs.** Run R088 used 11,951 input and output tokens against a 6,000 token budget, and the detector said so. The labelers did not add tokens across calls, so they did not mark it. The labels are kept as they were. Whether re-sent input tokens should count toward a budget is a definition choice, and the other three flags were not checked one by one.
 
-### Do flagged runs fail more often?
+### Outside check: do flagged runs fail more often?
 
 <!-- gen:outside -->
 The public dataset (300 agent runs) records whether each run resolved its task. That flag was never shown to the labelers or the detectors.
@@ -184,11 +183,11 @@ Planting two failure types in one trace lowers recall for some pairs, partly bec
 ## Before and after
 
 <!-- gen:quality -->
-Measured 2026-12-04 by `scripts/quality.py`, file `results/quality.json`.
+Measured 2026-12-05 by `scripts/quality.py`, file `results/quality.json`.
 
 | Signal | v0.1.0-rc1 | This release |
 | --- | --- | --- |
-| Tests | 131 | 220 |
+| Tests | 131 | 221 |
 | Line coverage | 94% | 91% |
 | `mypy --strict` | not run | clean |
 | Mutation score (loop and repeated-call detectors) | not run | 94.4% of 54 mutants |
@@ -230,16 +229,9 @@ Exit codes:
 | 1 | The scan finished and found at least one failure |
 | 2 | Usage error, a trace file that cannot be read or parsed, or an input with no spans |
 
-Rebuild the numbers:
+To rebuild every number, see [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
-```bash
-.venv/bin/tracefault tune --write-thresholds      # seed 1 only
-.venv/bin/tracefault bench --seed 2026 --out results/final-seed2026.json
-.venv/bin/tracefault bench --seed 7 --out results/second-seed7.json
-.venv/bin/tracefault readme                       # rewrites the number blocks in this file
-```
-
-A results page that opens from disk is in [docs/index.html](docs/index.html). An example scan report is in [docs/report-example.html](docs/report-example.html). A real terminal session is in [docs/DEMO.md](docs/DEMO.md).
+A results page that opens from disk is in [docs/index.html](docs/index.html). An example scan report is in [docs/report-example.html](docs/report-example.html). A real terminal session is in [docs/DEMO.md](docs/DEMO.md). Terms are defined in [docs/GLOSSARY.md](docs/GLOSSARY.md).
 
 ## Limits
 
@@ -251,8 +243,6 @@ A results page that opens from disk is in [docs/index.html](docs/index.html). An
 - Cost needs a price table you pass with `--prices`. tracefault ships no prices, because prices change.
 - No server, no live ingestion, no database and no LLM judge. That is by design.
 
-Terms are defined in [docs/GLOSSARY.md](docs/GLOSSARY.md).
-
 ## Related work
 
 Langfuse, Arize Phoenix, LangSmith and AgentOps are tracing platforms, hosted or self-hosted, with dashboards and search. The MAST study offers a taxonomy of multi-agent failures ([arXiv 2503.13657](https://arxiv.org/abs/2503.13657)). The OpenTelemetry GenAI semantic conventions define the span format ([explainer](https://www.dash0.com/knowledge/opentelemetry-genai-semantic-conventions-explained)). tracefault is offline and file-based. It ships a planted-failure benchmark with measured detectors, and it fits in a CI step.
@@ -263,6 +253,6 @@ AI agents wrote most of the code under the owner's direction. The full brief is 
 
 Human checks, not done yet: listed in [docs/HUMAN_STEPS.md](docs/HUMAN_STEPS.md).
 
-Part of the Agent Systems Lab, with agentbook and calibra-eval. See the [owner profile](https://github.com/shreyas-tech7).
+Part of the Agent Systems Lab by [the owner](https://github.com/shreyas-tech7). Related lab repos: [agentbook](https://github.com/shreyas-tech7/agentbook) and [calibra-eval](https://github.com/shreyas-tech7/calibra-eval).
 
 License: MIT. See [LICENSE](LICENSE).
