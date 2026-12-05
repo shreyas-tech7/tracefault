@@ -1,3 +1,5 @@
+Read AGENTS.md in the project root (or ~/.claude/AGENTS.md) before you do anything. If neither file exists, read CLAUDE.md and PROJECT_CONTEXT.md, then do step 4 of section 2.
+
 # Upgrade prompt v2: tracefault
 
 ## 0. Read this first
