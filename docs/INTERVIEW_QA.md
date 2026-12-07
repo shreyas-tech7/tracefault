@@ -95,3 +95,20 @@ I measured them. FastEmbed with a small bge model scored the same as the signatu
 
 **22. How do you know the tests test anything?**
 Mutation testing on the two detectors that count things: the numbers block gives the kill count. The survivors are equivalent mutants, changes in a default that cannot change any output, and `results/mutation.json` says why for each. I also keep property tests with Hypothesis for the converters and the detectors, and `mypy --strict` runs in CI.
+
+**23. How does live mode fit next to a team's existing Collector?**
+
+`tracefault serve` is an OTLP over HTTP receiver that takes JSON. A team adds one `otlphttp` exporter with `encoding: json` to the Collector they already run and points it at the receiver. The assembler holds a trace until its root span has arrived and the trace has been quiet for a short settle time, then runs the same detectors as `tracefault scan`. The `collector` workflow proves the claim by sending the committed real traces through a stock Collector and failing if the findings differ from file mode in any way. The result is in `results/live-check.json`. The first run of that workflow failed because the Docker image would not start, which is why it now runs the pinned release binary after a checksum check.
+
+**24. Why not trust the importers for Langfuse and Phoenix yet?**
+
+They follow the response shapes in each tool's public docs, and the tests use invented samples built from those shapes plus fuzzing that feeds wrong values. That shows they never crash and map the fields as stated. It does not show they match every real account, because no live account was used. Neither tool records a context limit, a budget or a timeout, so the detectors that need one stay quiet unless an error text names the problem. `docs/IMPORTERS.md` lists the mapping.
+
+**25. What did you learn from tuning on half the labeled runs and scoring on the other half?**
+
+Tuning and scoring on the same labels flatters the rules. The split in `tracefault evalreal` tunes each threshold on one half, scores the other half, then swaps. The table is in `docs/results.md`. The point of the exercise is the gap between the two halves, and with this few labels the intervals are wide, so the honest reading is that the thresholds do not collapse on unseen runs, not that they are proven.
+
+**26. What did the red team find?**
+
+A fresh agent that had read only the README wrote 15 traces meant to slip past the detectors. At first only one planted failure was caught. Three cheap fixes followed: arguments compare as JSON so reordered keys match, `max_tokens` counts as truncation like `length`, and a prompt refused for its size counts as a context overflow. The benchmark and real-trace results did not change. The remaining misses are either thresholds working as designed or traces that omit the settings a detector needs. `docs/REDTEAM.md` has the table, and `tests/test_redteam.py` pins it.
+
