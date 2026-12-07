@@ -407,7 +407,7 @@ def parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("scan", help="scan trace files, exit 1 on findings")
     s.add_argument("files", nargs="+")
-    s.add_argument("--format", choices=["auto", "otlp", "jsonl"], default="auto")
+    s.add_argument("--format", choices=["auto", "otlp", "jsonl", "langfuse", "phoenix"], default="auto")
     s.add_argument("--html", help="write the static HTML report here")
     s.add_argument("--json", help="write findings, clusters and metrics as JSON here")
     s.add_argument("--prices", help="JSON file: model name to [input, output] dollars per million tokens")

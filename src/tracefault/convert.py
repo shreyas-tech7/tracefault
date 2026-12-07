@@ -1,5 +1,7 @@
 """Read and write the two input formats.
 
+0. Exports of Langfuse and Arize Phoenix are read by `importers.py` (`--format langfuse` or `phoenix`,
+   or detected when the format is `auto`).
 1. OTLP JSON: the JSON form of an OpenTelemetry trace export (`resourceSpans`), with
    GenAI attributes such as `gen_ai.operation.name` and `gen_ai.usage.input_tokens`.
    A file can hold one export document, or one document per line (the collector file
@@ -225,17 +227,23 @@ def group(spans: list[Span]) -> list[Trace]:
 
 
 def parse_text(text: str, where: str = "input", fmt: str = "auto") -> list[Trace]:
-    """Parse the text of one trace file. `fmt` is `auto`, `otlp` or `jsonl`."""
+    """Parse the text of one trace file. `fmt` is `auto`, `otlp`, `jsonl`, `langfuse` or `phoenix`."""
+    from . import importers
+
     stripped = text.strip()
     if not stripped:
         return []
-    if fmt in ("auto", "otlp"):
+    named = fmt in ("langfuse", "phoenix")
+    if fmt in ("auto", "otlp") or named:
         try:
             doc = json.loads(stripped)
         except (ValueError, RecursionError):
             doc = None
-        if isinstance(doc, dict) and "resourceSpans" in doc:
+        if fmt != "jsonl" and isinstance(doc, dict) and "resourceSpans" in doc and not named:
             return group(spans_from_otlp(doc, where))
+        kind = fmt if named else (importers.sniff(doc) if fmt == "auto" else None)
+        if kind and doc is not None:
+            return group(importers.spans_from_export(doc, kind, where))
         if fmt == "otlp" and doc is None and "\n" not in stripped:
             raise InputError(f"{where}: not valid JSON")
     spans = []
@@ -247,8 +255,11 @@ def parse_text(text: str, where: str = "input", fmt: str = "auto") -> list[Trace
             obj = json.loads(line)
         except (ValueError, RecursionError) as e:
             raise InputError(f"{w}: not valid JSON") from e
-        if isinstance(obj, dict) and "resourceSpans" in obj:
+        kind = fmt if named else (importers.sniff(obj) if fmt == "auto" else None)
+        if isinstance(obj, dict) and "resourceSpans" in obj and not named:
             spans += spans_from_otlp(obj, w)
+        elif kind:
+            spans += importers.spans_from_export(obj, kind, w)
         elif fmt == "otlp":
             raise InputError(f"{w}: no resourceSpans list")
         else:
