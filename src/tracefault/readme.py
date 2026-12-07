@@ -8,15 +8,25 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
 from pathlib import Path
+from typing import Any
 
+from .bench import wilson
 from .generate import CLEAN_SPEND_MAX, MISSING_P
 from .model import OTEL_VERSION
 
 FINAL = "results/final-seed2026.json"
 SECOND = "results/second-seed7.json"
 TUNE = "results/tune-seed1.json"
+REAL = "results/real-eval.json"
+RECSUM = "results/record-summary.json"
+AGREE = "results/label-agreement.json"
+QUALITY = "results/quality.json"
+EMBED = "results/embed-compare.json"
+EXTRAS = "results/extras-seed2026.json"
+MUTATION = "results/mutation.json"
 BLOCK = re.compile(r"(<!-- gen:(\w+) -->\n)(.*?)(<!-- /gen:\2 -->)", re.S)
 LABELS = {
     "tool_error_loop": "tool error loop",
@@ -41,20 +51,192 @@ RULES = {
 HEAD = ["Failure (planted by the generator)", "Precision, 95% CI", "Recall, 95% CI", "TP / FP / FN"]
 
 
-def pct(r: dict) -> str:
+def pct(r: dict[str, Any]) -> str:
     return f"{r['k']}/{r['n']} = {100 * r['rate']:.1f}% ({100 * r['lo']:.1f} to {100 * r['hi']:.1f})"
 
 
-def _load(root: Path, rel: str) -> dict:
-    return json.loads((root / rel).read_text())
+def _load(root: Path, rel: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads((root / rel).read_text())
+    return data
 
 
-def rows(res: dict) -> list[list[str]]:
+def rows(res: dict[str, Any]) -> list[list[str]]:
     out = []
     for k, label in LABELS.items():
         t = res["by_type"][k]
         out.append([label, pct(t["precision"]), pct(t["recall"]), f"{t['tp']} / {t['fp']} / {t['fn']}"])
     return out
+
+
+def _ci(r: dict[str, Any]) -> str:
+    return f"{r['k']}/{r['n']} = {100 * r['rate']:.1f}% ({100 * r['lo']:.1f} to {100 * r['hi']:.1f})"
+
+
+def _cell(r: dict[str, Any]) -> str:
+    return "none" if r["n"] == 0 else _ci(r)
+
+
+def real_blocks(root: Path) -> dict[str, str]:
+    """Blocks for the real-model lane, the labels, the outside check and the quality table."""
+    ev = _load(root, REAL)
+    rec = _load(root, RECSUM)
+    agree = _load(root, AGREE)
+    q = _load(root, QUALITY)
+    emb = _load(root, EMBED)
+    ex = _load(root, EXTRAS)
+    mu = _load(root, MUTATION)
+    qa = agree["table"]
+    run = rec["request"]
+    lines = [
+        f"Run `{rec['run_id']}` of {rec['date']}. Lane: real models on a CPU in GitHub Actions, "
+        f"{run['tasks']} seeded tasks per model (seed {run['seed']}), prompt `{run['prompt']}`. "
+        "Small open models on a CPU are not frontier models, so read these as a stress test for the detectors, "
+        "not as a ranking of models.",
+        "",
+        "| Model tag | Traces | Flagged by any detector, 95% CI | Types that fired |",
+        "| --- | --- | --- | --- |",
+    ]
+    for tag, m in rec["models"].items():
+        kinds = ", ".join(f"{k} {v}" for k, v in m["by_type"].items())
+        lines.append(f"| {tag} | {m['traces']} | {_ci(m['rate'])} | {kinds} |")
+    lines += ["", f"File `{RECSUM}`. Every trace replays span for span from the committed cache, offline."]
+    realhead = "\n".join(lines)
+
+    t = ev["all"]["by_type"]
+    rows = [
+        "| Detector | Precision vs blind labels | Recall vs blind labels | Label agreement (kappa) |",
+        "| --- | --- | --- | --- |",
+    ]
+    for k, label in LABELS.items():
+        kap = qa.get(k, {}).get("kappa")
+        kt = "n/a" if kap is None else f"{kap:.2f}"
+        rows.append(f"| {label} | {_cell(t[k]['precision'])} | {_cell(t[k]['recall'])} | {kt} |")
+    labels = "\n".join(
+        [
+            f"Two labelers read {agree['n']} real runs ({ev['record']['n']} recorded, {ev['public']['n']} public) "
+            "without seeing any detector output, then an adjudicator settled the "
+            f"{agree['disagreements']} runs they disagreed on. Any-failure kappa {qa['any']['kappa']:.2f}, "
+            f"exact label-set agreement {100 * qa['exact']['agree']:.1f}%. Both labelers are the same model, so their "
+            "errors are correlated and the agreement is optimistic. Labelers saw each run's harness exit status "
+            "(for public runs this includes `exit_context`) but never the dataset's resolved flag. Labels are in `evals/cases.jsonl`, "
+            f"results in `{REAL}`, agreement in `{AGREE}`. Run of {ev['meta']['date']}.",
+            "",
+            *rows,
+            "",
+            f"Clean runs flagged by any detector, all lanes: {_ci(ev['all']['clean_flagged'])}. "
+            f"By lane: recorded {_ci(ev['record']['clean_flagged'])}, public {_ci(ev['public']['clean_flagged'])}. "
+            "The all-lane figure depends on the sample mix, so read the lanes separately. "
+            f"Failing runs flagged: {_ci(ev['all']['faulty_flagged'])}.",
+        ]
+    )
+
+    oc = ev["outside_check"]
+    outside = "\n".join(
+        [
+            f"The public dataset ({oc['n']} agent runs) records whether each run resolved its task. "
+            "That flag was never shown to the labelers or the detectors.",
+            "",
+            "| Group | Runs that resolved the task |",
+            "| --- | --- |",
+            f"| Flagged by tracefault | {_ci(oc['flagged']['resolved'])} |",
+            f"| Not flagged | {_ci(oc['unflagged']['resolved'])} |",
+            "",
+            f"The dataset reports {oc['exit_context']['runs']} runs that ended by exhausting context. "
+            f"`context_overflow` fired on {oc['exit_context']['detector_fired']} of them, because these traces declare "
+            f"no context limit. Source file `{REAL}`.",
+        ]
+    )
+
+    sig, ety, cov = emb["signature"], emb["embedding"], emb["coarse"]
+    top = max(emb["gold"].values())
+    blo, bhi = wilson(top, emb["n"])
+    base = {"k": top, "n": emb["n"], "rate": top / emb["n"], "lo": blo, "hi": bhi}
+    embed = "\n".join(
+        [
+            f"Cluster purity against the labels on {emb['n']} detector findings from real runs (several runs give "
+            f"more than one finding), run {emb['meta']['embed_id']} of "
+            f"{emb['meta']['date']}, embedding model {emb['meta']['model']} (`{EMBED}`).",
+            "",
+            "| Method | Clusters | Purity, 95% CI |",
+            "| --- | --- | --- |",
+            f"| Signature (shipped) | {sig['clusters']} | {_ci(sig['purity'])} |",
+            f"| Embedding | {ety['clusters']} | {_ci(ety['purity'])} |",
+            f"| Group by detector type | {cov['by_detector_type']['clusters']} | {_ci(cov['by_detector_type']['purity'])} |",
+            f"| Embedding, same cluster count | {cov['embedding_same_k_as_types']['clusters']} | "
+            f"{_ci(cov['embedding_same_k_as_types']['purity'])} |",
+            f"| One cluster (always the most common label) | 1 | {_ci(base)} |",
+            "",
+            f"Signature clusters are mostly singletons here ({sig['singleton_clusters']} of {sig['clusters']}), "
+            "so high purity at that count says little, and the signature contains the failure type, which makes "
+            "its score close to circular. At that count signature and embedding intervals overlap completely. "
+            "At five clusters the embedding scores no better than putting everything in one cluster and is below "
+            "grouping by detector type. The honest reading is no measurable difference from a weak test. "
+            "Embeddings are not shipped because they added a download and showed no gain.",
+        ]
+    )
+
+    sl = ex["span_level"]
+    srows = ["| Failure | Detector fires | Points at the planted span |", "| --- | --- | --- |"]
+    for k, v in sl.items():
+        srows.append(f"| {LABELS[k]} | {_ci(v['fires'])} | {_ci(v['pointed'])} |")
+    span = "\n".join(
+        [
+            f"Seed {ex['meta']['seed']}, run of {ex['meta']['date']}, file `{EXTRAS}`. Scripted lane.",
+            "",
+            *srows,
+        ]
+    )
+
+    a, b = q["v0.1"], q["v0.2"]
+    oc_n = ev["outside_check"]["n"]
+
+    def mut(x: float | None) -> str:
+        return "not run" if x is None else f"{100 * x:.1f}%"
+
+    quality = "\n".join(
+        [
+            f"Measured {q['date']} by `scripts/quality.py`, file `{QUALITY}`.",
+            "",
+            "| Signal | v0.1.0-rc1 | This release |",
+            "| --- | --- | --- |",
+            f"| Tests | {a['tests']} | {b['tests']} |",
+            f"| Line coverage | {a['coverage_pct']}% | {b['coverage_pct']}% |",
+            f"| `mypy --strict` | {a['mypy_strict']} | {b['mypy_strict']} |",
+            f"| Mutation score (loop and repeated-call detectors) | {mut(a['mutation_score'])} | "
+            f"{mut(b['mutation_score'])} of {b['mutants']} mutants |",
+            f"| Real traces scanned | 0 | {sum(m['traces'] for m in rec['models'].values())} recorded, {oc_n} public |",
+        ]
+    )
+    tb = ev["all"]["by_type"]
+    qareal = "\n".join(
+        [
+            f"Real-trace numbers from `{REAL}`, `{RECSUM}`, `{AGREE}`, `{EMBED}` and `{MUTATION}` "
+            f"(run of {ev['meta']['date']}):",
+            "",
+            *[f"- record lane, {tag}: flagged {_ci(m['rate'])}" for tag, m in rec["models"].items()],
+            f"- labelers: any-failure kappa {qa['any']['kappa']:.2f} on {agree['n']} runs, "
+            f"{agree['disagreements']} disagreements",
+            f"- timeout precision {_cell(tb['timeout']['precision'])}, recall {_cell(tb['timeout']['recall'])}",
+            f"- repeated calls precision {_cell(tb['repeated_calls']['precision'])}",
+            f"- unknown tool precision {_cell(tb['unknown_tool']['precision'])}",
+            f"- context overflow recall {_cell(tb['context_overflow']['recall'])}",
+            f"- clean real runs flagged: {_ci(ev['all']['clean_flagged'])}",
+            f"- outside check, flagged runs resolved: {_ci(oc['flagged']['resolved'])}",
+            f"- outside check, unflagged runs resolved: {_ci(oc['unflagged']['resolved'])}",
+            f"- clustering at five clusters: embedding {_ci(cov['embedding_same_k_as_types']['purity'])}, "
+            f"by detector type {_ci(cov['by_detector_type']['purity'])}",
+            f"- mutation score: {mu['killed']} of {mu['mutants']} mutants killed",
+        ]
+    )
+    return {
+        "qareal": qareal,
+        "realhead": realhead,
+        "labels": labels,
+        "outside": outside,
+        "embed": embed,
+        "span": span,
+        "quality": quality,
+    }
 
 
 def blocks(root: Path) -> dict[str, str]:
@@ -79,11 +261,8 @@ def blocks(root: Path) -> dict[str, str]:
             f"Clustering put {final['clusters']['findings']} findings into {final['clusters']['count']} signature clusters. "
             f"Cluster purity (the share of a cluster's traces whose planted failure matches the cluster's type): {pct(final['clusters']['purity'])}.",
             "",
-            f"Second check on seed {second['meta']['seed']} (file `{SECOND}`), because several rows sit near 100%:",
-            "",
-            "| Failure | Precision, 95% CI | Recall, 95% CI |",
-            "| --- | --- | --- |",
-            *s2,
+            f"A second held-out run on seed {second['meta']['seed']} is in [docs/SECOND_SEED.md](docs/SECOND_SEED.md) "
+            f"(file `{SECOND}`), because several rows sit near 100%.",
             "",
             "Intervals are Wilson 95% score intervals over traces. A trace counts for a type when that detector fires anywhere in it.",
         ]
@@ -111,8 +290,8 @@ def blocks(root: Path) -> dict[str, str]:
         ]
     )
     status = (
-        f"**Status:** v0.1.0-rc1 release candidate. Numbers come from `{FINAL}` "
-        f"({m['date']}, {m['model']}, seed {m['seed']})."
+        f"**Status:** v0.2.0. Real-model numbers come from `{REAL}` and `{RECSUM}`. "
+        f"Scripted numbers come from `{FINAL}` ({m['date']}, {m['model']}, seed {m['seed']})."
     )
     otel = f"Field names are pinned to: {OTEL_VERSION}"
     bt = final["by_type"]
@@ -149,11 +328,102 @@ def blocks(root: Path) -> dict[str, str]:
         "rules": "\n".join(rules),
         "otel": otel,
         "qa": qa,
+        **real_blocks(root),
     }
 
 
+def second_seed(root: Path) -> str:
+    second = _load(root, SECOND)
+    rows2 = [
+        f"| {label} | {pct(second['by_type'][k]['precision'])} | {pct(second['by_type'][k]['recall'])} |"
+        for k, label in LABELS.items()
+    ]
+    return "\n".join(
+        [
+            "# Second held-out seed",
+            "",
+            f"Generated by `tracefault readme` from `{SECOND}`. Run of {second['meta']['date']}, seed {second['meta']['seed']}, "
+            "scripted lane (a generator, no model). Thresholds were tuned on seed 1 only.",
+            "",
+            "| Failure | Precision, 95% CI | Recall, 95% CI |",
+            "| --- | --- | --- |",
+            *rows2,
+            "",
+        ]
+    )
+
+
+def results_page(gen: dict[str, str]) -> str:
+    """docs/results.md for the site: the same blocks as the README, in one page."""
+    return "\n".join(
+        [
+            "# Results",
+            "",
+            "Generated by `tracefault readme` from the files under `results/`. Do not edit by hand.",
+            "",
+            "## Real models, recorded on a CPU runner",
+            "",
+            gen["realhead"],
+            "",
+            "## Agreement with blind labels",
+            "",
+            gen["labels"],
+            "",
+            "## Outside check",
+            "",
+            gen["outside"],
+            "",
+            "## Grouping failures",
+            "",
+            gen["embed"],
+            "",
+            "## Scripted harness",
+            "",
+            gen["results"].replace("(docs/SECOND_SEED.md)", "(SECOND_SEED.md)"),
+            "",
+            "## Where the failure is",
+            "",
+            gen["span"],
+            "",
+            "## Before and after",
+            "",
+            gen["quality"],
+            "",
+        ]
+    )
+
+
+def cli_reference() -> str:
+    """docs/CLI.md: one section per command, from the argparse parser."""
+    import argparse
+
+    from .cli import parser
+
+    old = os.environ.get("COLUMNS")
+    os.environ["COLUMNS"] = "96"  # argparse wraps by terminal width; pin it so the page is stable
+    try:
+        p = parser()
+        return _cli_lines(p, argparse)
+    finally:
+        if old is None:
+            os.environ.pop("COLUMNS", None)
+        else:
+            os.environ["COLUMNS"] = old
+
+
+def _cli_lines(p: Any, argparse: Any) -> str:
+    lines = ["# CLI reference", "", "Generated by `tracefault readme` from the argument parser.", ""]
+    for action in p._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            helps = {c.dest: c.help for c in action._choices_actions}
+            for name, sp in action.choices.items():
+                lines += [f"## `tracefault {name}`", "", str(helps.get(name) or ""), "", "```text"]
+                lines += [sp.format_help().rstrip(), "```", ""]
+    return "\n".join(lines)
+
+
 def render_readme(text: str, gen: dict[str, str]) -> str:
-    def sub(mo):
+    def sub(mo: re.Match[str]) -> str:
         name = mo.group(2)
         if name not in gen:
             return mo.group(0)
@@ -206,7 +476,13 @@ def write(root: Path, check: bool = False) -> list[str]:
     gen = blocks(root)
     readme = root / "README.md"
     new = render_readme(readme.read_text(), gen)
-    targets = {readme: new, root / "docs" / "index.html": render_html(root)}
+    targets = {
+        readme: new,
+        root / "docs" / "index.html": render_html(root),
+        root / "docs" / "SECOND_SEED.md": second_seed(root),
+        root / "docs" / "results.md": results_page(gen),
+        root / "docs" / "CLI.md": cli_reference(),
+    }
     qa = root / "docs" / "INTERVIEW_QA.md"
     if qa.exists():
         targets[qa] = render_readme(qa.read_text(), gen)
@@ -223,4 +499,18 @@ def write(root: Path, check: bool = False) -> list[str]:
     return stale
 
 
-BLOCK_NAMES = ("status", "results", "cost", "rules", "otel", "noise", "tradeoff")
+BLOCK_NAMES = (
+    "status",
+    "results",
+    "cost",
+    "rules",
+    "otel",
+    "noise",
+    "tradeoff",
+    "realhead",
+    "labels",
+    "outside",
+    "embed",
+    "span",
+    "quality",
+)

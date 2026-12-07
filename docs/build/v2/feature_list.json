@@ -1,0 +1,213 @@
+[
+  {
+    "id": "P01",
+    "area": "record",
+    "description": "Seeded ReAct agent + in-process fake tool server + record/replay cache + OTel export; record workflow ran on qwen and llama; gzipped traces committed; converter loads them.",
+    "steps": [
+      ".venv/bin/python -m pytest tests/test_agent.py tests/test_record.py",
+      "ls results/record/*/traces*.jsonl.gz",
+      "tracefault scan --replay check"
+    ],
+    "passes": true,
+    "evidence": "tests/test_agent.py, test_record.py, test_record_replay.py pass; two traces files committed under results/record/r3-persistent-2026-12-04; replay of qwen shard 0 reproduced 30 traces (scripts/make_demo_svg.py)."
+  },
+  {
+    "id": "P02",
+    "area": "public",
+    "description": "Converter for a public trajectory dataset, seeded sample >=200 runs, license and revision in docs/DATA.md.",
+    "steps": [
+      ".venv/bin/python -m pytest tests/test_public.py",
+      "grep -q License docs/DATA.md"
+    ],
+    "passes": true,
+    "evidence": "tests/test_public.py passes; data/public/sample.jsonl.gz holds 300 runs; license and revision in docs/DATA.md."
+  },
+  {
+    "id": "P03",
+    "area": "labels",
+    "description": "Two blind labeler subagents label >=150 runs across both sets, Cohen's kappa, third settles; evals/cases.jsonl with source.",
+    "steps": [
+      ".venv/bin/python -m pytest tests/test_labels.py",
+      "wc -l evals/cases.jsonl"
+    ],
+    "passes": true,
+    "evidence": "tests/test_labels.py passes; evals/cases.jsonl has 160 labeled runs; any-failure kappa 0.983 in results/label-agreement.json; 6 adjudicated."
+  },
+  {
+    "id": "P04",
+    "area": "eval",
+    "description": "Per-detector precision/recall with Wilson intervals on labeled real traces beside synthetic; README section on why they differ with 3 example traces.",
+    "steps": [
+      ".venv/bin/python -m pytest tests/test_realeval.py",
+      "tracefault readme --check"
+    ],
+    "passes": true,
+    "evidence": "tests/test_realeval.py passes; README 'Results on real traces' shows precision and recall with Wilson intervals next to the scripted table, with three example traces; readme --check green."
+  },
+  {
+    "id": "P05",
+    "area": "features",
+    "description": "--baseline accepted.json, span-level scoring, multi-fault synthetic traces with interference table.",
+    "steps": [
+      ".venv/bin/python -m pytest tests/test_baseline.py tests/test_multifault.py"
+    ],
+    "passes": true,
+    "evidence": "tests/test_baseline.py and test_multifault.py pass; results/extras-seed2026.json holds span-level and interference tables."
+  },
+  {
+    "id": "P06",
+    "area": "cluster",
+    "description": "FastEmbed clustering run in Actions, compared with signature clustering by purity on labeled set (or logged blocker).",
+    "steps": [
+      ".venv/bin/python -m pytest tests/test_embedcmp.py",
+      "ls results/embed*.json"
+    ],
+    "passes": true,
+    "evidence": "embed.yml ran on Actions (FastEmbed bge-small); results/embed-compare.json compares by purity; no measurable gain from embeddings on a weak test."
+  },
+  {
+    "id": "P07",
+    "area": "action",
+    "description": "Composite action.yml + workflow using it on committed traces, writes job summary.",
+    "steps": [
+      "actionlint",
+      "test -f action.yml"
+    ],
+    "passes": true,
+    "evidence": "action.yml, tests/test_action.py pass, actionlint clean, .github/workflows/scan-record.yml uses './' on the committed traces. Its first run happens on the pull request."
+  },
+  {
+    "id": "P08",
+    "area": "demo",
+    "description": "Pyodide demo on Pages: sample picker and file drop, report renders.",
+    "steps": [
+      ".venv/bin/python -m pytest tests/test_demo.py",
+      "ls docs/demo/index.html"
+    ],
+    "passes": true,
+    "evidence": "docs/demo/index.html runs Pyodide (self-hosted from npm). Tested in headless Chromium with all three samples, a dropped file, a malformed file and a hostile trace name. The report renders in a sandboxed iframe. Deployed on Pages only after merge."
+  },
+  {
+    "id": "S01",
+    "area": "real",
+    "description": "Record workflow ran on two model families; README headline uses real-model numbers with intervals; scripted numbers in own table.",
+    "steps": [
+      "tracefault readme --check"
+    ],
+    "passes": true,
+    "evidence": "Record workflow ran on qwen2.5:3b and llama3.2:3b; README leads with real-model numbers and intervals; scripted numbers sit in 'Scripted harness checks'."
+  },
+  {
+    "id": "S02",
+    "area": "outside",
+    "description": "README Outside check section comparing a number with a reference this repo did not make.",
+    "steps": [
+      "grep -n 'Outside check' README.md"
+    ],
+    "passes": true,
+    "evidence": "README 'Do flagged runs fail more often?' compares flagged and unflagged runs with the dataset's resolved flag: 7.6% against 30.1%."
+  },
+  {
+    "id": "S03",
+    "area": "beforeafter",
+    "description": "BASELINE.md and README before/after table.",
+    "steps": [
+      "tracefault readme --check"
+    ],
+    "passes": true,
+    "evidence": "docs/build/v2/BASELINE.md and README 'Before and after' table generated from results/quality.json."
+  },
+  {
+    "id": "S04",
+    "area": "package",
+    "description": "Version 0.2.0, build+twine check, CI wheel smoke test, release.yml with PUBLISH_PYPI gate.",
+    "steps": [
+      "python -m build && twine check dist/*",
+      "actionlint"
+    ],
+    "passes": true,
+    "evidence": "version 0.2.0; python -m build and twine check pass; CI 'wheel' job installs the wheel in a fresh venv; release.yml gates PyPI on PUBLISH_PYPI."
+  },
+  {
+    "id": "S05",
+    "area": "quality",
+    "description": "Coverage>=85 with floor, hypothesis tests, mutmut on detectors, mypy --strict, CodeQL, Scorecard, Dependabot, SHA pins, zizmor.",
+    "steps": [
+      ".venv/bin/mypy --strict src/",
+      "zizmor .github/workflows"
+    ],
+    "passes": true,
+    "evidence": "mypy --strict clean; coverage 91% with a floor of 85 in CI; hypothesis tests; mutation score 51 of 54 in results/mutation.json; CodeQL green on the branch; Scorecard workflow ready (runs on main); Dependabot config; actions pinned by SHA; zizmor and actionlint clean."
+  },
+  {
+    "id": "S06",
+    "area": "docs",
+    "description": "mkdocs-material site via Pages workflow; DESIGN.md; RUNBOOK.md.",
+    "steps": [
+      "ls docs/mkdocs.yml docs/DESIGN.md docs/RUNBOOK.md",
+      "mkdocs build --strict -f docs/mkdocs.yml"
+    ],
+    "passes": true,
+    "evidence": "docs/mkdocs.yml builds with --strict; pages.yml builds and deploys; docs/DESIGN.md and docs/RUNBOOK.md written. Deployment happens after merge and needs Pages source set to GitHub Actions (human step 2)."
+  },
+  {
+    "id": "S07",
+    "area": "writeup",
+    "description": "docs/writeup.md 800-1500 words with links to results files.",
+    "steps": [
+      "wc -w docs/writeup.md"
+    ],
+    "passes": true,
+    "evidence": "docs/writeup.md is 1012 words, first person plural, every number linked to a results file."
+  },
+  {
+    "id": "S08",
+    "area": "demo",
+    "description": "Terminal recording SVG/GIF made by script in scripts/, near README top.",
+    "steps": [
+      "ls scripts/make_demo*"
+    ],
+    "passes": true,
+    "evidence": "docs/demo.svg made by scripts/make_demo_svg.py from a real replay and scan, shown at the top of the README."
+  },
+  {
+    "id": "S09",
+    "area": "repo",
+    "description": "Clean root, v1 files moved to docs/build/v1, issues opened or docs/ISSUES.md, SECURITY.md, CITATION.cff.",
+    "steps": [
+      "ls"
+    ],
+    "passes": true,
+    "evidence": "Root holds only allowed files plus action.yml, record/, embed/, evals/ (see DECISIONS.md); v1 notes in docs/build/v1 (frozen v1 history still holds a first name, owner decision); SECURITY.md, CITATION.cff, docs/ISSUES.md; issues 5 to 8 opened."
+  },
+  {
+    "id": "S10",
+    "area": "lab",
+    "description": "README ends with Part of the Agent Systems Lab line.",
+    "steps": [
+      "tail -3 README.md"
+    ],
+    "passes": true,
+    "evidence": "README ends with the Part of the Agent Systems Lab line."
+  },
+  {
+    "id": "S11",
+    "area": "study",
+    "description": "WALKTHROUGH and INTERVIEW_QA updated for v2, >=5 new answers.",
+    "steps": [
+      "grep -c '^\\*\\*[0-9]*\\.' docs/INTERVIEW_QA.md"
+    ],
+    "passes": true,
+    "evidence": "docs/WALKTHROUGH.md updated; docs/INTERVIEW_QA.md has 22 questions, 7 new."
+  },
+  {
+    "id": "S12",
+    "area": "release",
+    "description": "Release check, hand-off docs, COWORK_PROMPT, PR open or text in HUMAN_STEPS.",
+    "steps": [
+      "git status"
+    ],
+    "passes": true,
+    "evidence": "Reviewer subagent report handled (fixes in DECISIONS.md). Outside-check subagent cloned the branch, followed the README quickstart and passed every item. Final init.sh, readme --check, mypy strict, ruff S, actionlint, zizmor, gitleaks on full history, pip-audit, mkdocs strict and the link checker all exit 0. Draft pull request 4 is open. HUMAN_STEPS and COWORK_PROMPT written."
+  }
+]

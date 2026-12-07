@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="468" viewBox="0 0 860 468" role="img" aria-label="Terminal session: replay a recorded run offline, then scan it">
+<style>text{font:13px ui-monospace,Menlo,Consolas,monospace;fill:#d6deeb;white-space:pre}.c{fill:#7fdbca}.o{fill:#d6deeb}@keyframes show{from{opacity:0}to{opacity:1}}.l{opacity:0;animation:show .01s forwards}@media (prefers-reduced-motion:reduce){.l{opacity:1;animation:none}}</style>
+<rect width="860" height="468" rx="8" fill="#011627"/>
+<circle cx="20" cy="18" r="6" fill="#ff5f56"/><circle cx="40" cy="18" r="6" fill="#ffbd2e"/><circle cx="60" cy="18" r="6" fill="#27c93f"/>
+<text class="l c" x="16" y="48" style="animation-delay:0.00s">$ tracefault record --mode replay --model qwen2.5:3b --cache cache-qwen2-5-3b.jsonl.gz</text>
+<text class="l o" x="16" y="68" style="animation-delay:0.35s">qwen2.5:3b shard 0: 30 traces</text>
+<text class="l c" x="16" y="88" style="animation-delay:0.70s">$ tracefault scan replay/traces-*.jsonl</text>
+<text class="l o" x="16" y="108" style="animation-delay:1.05s">FAIL repeated_calls trace=fd93fb1b span=0ba11719: calculate called 3+ times with the same arguments</text>
+<text class="l o" x="16" y="128" style="animation-delay:1.40s">FAIL timeout trace=fd93fb1b span=4d03e02a: calculate ran 30.0 s (timeout 30 s): TimeoutError: tool …</text>
+<text class="l o" x="16" y="148" style="animation-delay:1.75s">FAIL budget_exhaustion trace=fd93fb1b span=d61cc1fc: used 8534 tokens of a 6000 token budget</text>
+<text class="l o" x="16" y="168" style="animation-delay:2.10s">FAIL timeout trace=c1d5357e span=bed56799: get_price ran 30.0 s (timeout 30 s): TimeoutError: tool …</text>
+<text class="l o" x="16" y="188" style="animation-delay:2.45s">FAIL repeated_calls trace=99ddeed1 span=ee19e16b: search_docs called 3+ times with the same argumen…</text>
+<text class="l o" x="16" y="208" style="animation-delay:2.80s">FAIL timeout trace=99ddeed1 span=fba3e2eb: search_docs ran 30.0 s (timeout 30 s): TimeoutError: too…</text>
+<text class="l o" x="16" y="228" style="animation-delay:3.15s">FAIL budget_exhaustion trace=99ddeed1 span=f7de727c: used 6867 tokens of a 6000 token budget</text>
+<text class="l o" x="16" y="248" style="animation-delay:3.50s">FAIL repeated_calls trace=480c3586 span=00d96436: calculate called 3+ times with the same arguments</text>
+<text class="l o" x="16" y="268" style="animation-delay:3.85s">FAIL repeated_calls trace=34634f1b span=f2b46bda: search_docs called 3+ times with the same argumen…</text>
+<text class="l o" x="16" y="288" style="animation-delay:4.20s">FAIL timeout trace=34634f1b span=df76f958: send_email ran 30.0 s (timeout 30 s): TimeoutError: tool…</text>
+<text class="l o" x="16" y="308" style="animation-delay:4.55s">FAIL budget_exhaustion trace=34634f1b span=ef13b9e0: used 8367 tokens of a 6000 token budget</text>
+<text class="l o" x="16" y="328" style="animation-delay:4.90s">FAIL timeout trace=6bd35cb2 span=4f6e193b: search_docs ran 30.0 s (timeout 30 s): TimeoutError: too…</text>
+<text class="l o" x="16" y="348" style="animation-delay:5.25s">FAIL tool_error_loop trace=8c4e9e23 span=10b580bd: 3+ tool errors in a row on read_doc, search_docs…</text>
+<text class="l o" x="16" y="368" style="animation-delay:5.60s">FAIL repeated_calls trace=8c4e9e23 span=d321d74f: search_docs called 3+ times with the same argumen…</text>
+<text class="l o" x="16" y="388" style="animation-delay:5.95s">FAIL timeout trace=8c4e9e23 span=d0e8c209: search_docs ran 30.0 s (timeout 30 s): TimeoutError: too…</text>
+<text class="l o" x="16" y="408" style="animation-delay:6.30s">FAIL timeout trace=4465ff7b span=6300d56d: calculate ran 30.0 s (timeout 30 s): TimeoutError: tool …</text>
+<text class="l o" x="16" y="428" style="animation-delay:6.65s">FAIL timeout trace=830da2e2 span=13c5907e: refund_order ran 30.0 s (timeout 30 s): TimeoutError: to…</text>
+<text class="l c" x="16" y="448" style="animation-delay:7.00s">$ echo $?   # 1: failures found, the CI step would fail</text>
+</svg>

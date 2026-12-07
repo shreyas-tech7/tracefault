@@ -18,6 +18,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from importlib import resources
+from typing import Any
 
 from .model import Span, Trace
 
@@ -64,7 +65,7 @@ def load_thresholds() -> dict[str, float]:
     return th
 
 
-def _num(x) -> float | None:
+def _num(x: Any) -> float | None:
     if isinstance(x, bool):
         return None
     try:
@@ -73,7 +74,7 @@ def _num(x) -> float | None:
         return None
 
 
-def tool_error_loop(t: Trace, th: dict) -> list[Finding]:
+def tool_error_loop(t: Trace, th: dict[str, Any]) -> list[Finding]:
     """Fires at `min_errors` or more tool errors in a row. Model calls in between do not
     break the run. Any successful tool call does."""
     k = int(th["tool_error_loop.min_errors"])
@@ -96,11 +97,11 @@ def tool_error_loop(t: Trace, th: dict) -> list[Finding]:
     return []
 
 
-def repeated_calls(t: Trace, th: dict) -> list[Finding]:
+def repeated_calls(t: Trace, th: dict[str, Any]) -> list[Finding]:
     """Fires when one tool gets the same arguments `min_repeats` or more times and
     every one of those calls succeeds (the agent is stuck, not retrying)."""
     k = int(th["repeated_calls.min_repeats"])
-    seen: Counter = Counter()
+    seen: Counter[tuple[str, str]] = Counter()
     for s in t.tools():
         if s.error:
             continue
@@ -118,7 +119,7 @@ def repeated_calls(t: Trace, th: dict) -> list[Finding]:
     return []
 
 
-def context_overflow(t: Trace, th: dict) -> list[Finding]:
+def context_overflow(t: Trace, th: dict[str, Any]) -> list[Finding]:
     """Fires when a model call's input reaches `near_ratio` of the context limit and then
     shows truncation: a `length` finish, or the next model input drops below
     `drop_ratio` of it. With no declared limit, it needs both truncation signs."""
@@ -148,7 +149,7 @@ def context_overflow(t: Trace, th: dict) -> list[Finding]:
     return []
 
 
-def wrong_tool(t: Trace, th: dict) -> list[Finding]:
+def wrong_tool(t: Trace, th: dict[str, Any]) -> list[Finding]:
     """Fires at `min_offtask` or more calls to tools that exist but are not on the task's
     `tracefault.tools.allowed` list. Skips traces with no list."""
     allowed = t.conf("tracefault.tools.allowed")
@@ -174,7 +175,7 @@ def wrong_tool(t: Trace, th: dict) -> list[Finding]:
     return []
 
 
-def timeout(t: Trace, th: dict) -> list[Finding]:
+def timeout(t: Trace, th: dict[str, Any]) -> list[Finding]:
     """Fires when a tool call lasts `ratio` times the declared timeout or longer, or has
     `error.type` = `timeout`. With no declared timeout, it matches the error text."""
     limit = _num(t.conf("tracefault.timeout_s"))
@@ -196,7 +197,7 @@ def timeout(t: Trace, th: dict) -> list[Finding]:
     return []
 
 
-def budget_exhaustion(t: Trace, th: dict) -> list[Finding]:
+def budget_exhaustion(t: Trace, th: dict[str, Any]) -> list[Finding]:
     """Fires when the trace's tokens reach `ratio` times `tracefault.budget_tokens`.
     With no declared budget, it matches budget words in the root error."""
     budget = _num(t.conf("tracefault.budget_tokens"))
@@ -224,7 +225,7 @@ def _available(t: Trace) -> set[str] | None:
     return {d["name"] for d in defs if isinstance(d, dict) and isinstance(d.get("name"), str)}
 
 
-def unknown_tool(t: Trace, th: dict) -> list[Finding]:
+def unknown_tool(t: Trace, th: dict[str, Any]) -> list[Finding]:
     """Fires on a call to a tool that is not in `gen_ai.tool.definitions`. Threshold: one
     call. With no definitions, it matches unknown tool text in the error."""
     known = _available(t)
@@ -239,7 +240,7 @@ def unknown_tool(t: Trace, th: dict) -> list[Finding]:
     return []
 
 
-def handoff_drop(t: Trace, th: dict) -> list[Finding]:
+def handoff_drop(t: Trace, th: dict[str, Any]) -> list[Finding]:
     """Fires when a handoff payload lacks a required field, or holds it as null or empty.
     Threshold: one field. A payload that is not a JSON object counts as dropped."""
     for s in t.spans:
@@ -280,7 +281,7 @@ DETECTORS = {
 }
 
 
-def scan(t: Trace, th: dict | None = None) -> list[Finding]:
+def scan(t: Trace, th: dict[str, Any] | None = None) -> list[Finding]:
     th = th or load_thresholds()
     out: list[Finding] = []
     for fn in DETECTORS.values():

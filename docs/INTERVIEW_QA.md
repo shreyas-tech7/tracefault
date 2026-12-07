@@ -3,15 +3,32 @@
 Each answer points at the code and the results in this repo.
 
 <!-- gen:qa -->
-Numbers from `results/final-seed2026.json` (seed 2026, 2026-11-21):
+Numbers from `results/final-seed2026.json` (seed 2026, 2026-12-04):
 
 - wrong tool recall: 93/150 = 62.0% (54.0 to 69.4), precision 93/96 = 96.9% (91.2 to 98.9)
 - repeated calls precision: 150/168 = 89.3% (83.7 to 93.1)
 - tool error loop precision: 150/154 = 97.4% (93.5 to 99.0)
 - clean traces flagged by any detector: 6/400 = 1.5% (0.7 to 3.2)
 - cluster purity: 1142/1172 = 97.4% (96.4 to 98.2) over 402 clusters
-- time per trace: about 0.52 ms on one core
+- time per trace: about 0.44 ms on one core
 <!-- /gen:qa -->
+
+<!-- gen:qareal -->
+Real-trace numbers from `results/real-eval.json`, `results/record-summary.json`, `results/label-agreement.json`, `results/embed-compare.json` and `results/mutation.json` (run of 2026-12-04):
+
+- record lane, llama3-2-3b: flagged 16/150 = 10.7% (6.7 to 16.6)
+- record lane, qwen2-5-3b: flagged 37/150 = 24.7% (18.5 to 32.1)
+- labelers: any-failure kappa 0.98 on 160 runs, 6 disagreements
+- timeout precision 10/11 = 90.9% (62.3 to 98.4), recall 10/12 = 83.3% (55.2 to 95.3)
+- repeated calls precision 12/29 = 41.4% (25.5 to 59.3)
+- unknown tool precision 0/12 = 0.0% (0.0 to 24.3)
+- context overflow recall 0/24 = 0.0% (0.0 to 13.8)
+- clean real runs flagged: 16/120 = 13.3% (8.4 to 20.6)
+- outside check, flagged runs resolved: 12/157 = 7.6% (4.4 to 12.9)
+- outside check, unflagged runs resolved: 43/143 = 30.1% (23.2 to 38.0)
+- clustering at five clusters: embedding 49/75 = 65.3% (54.1 to 75.1), by detector type 58/75 = 77.3% (66.7 to 85.3)
+- mutation score: 51 of 54 mutants killed
+<!-- /gen:qareal -->
 
 **1. What does tracefault do, in one breath?**
 It reads agent traces from files, runs eight rule detectors, groups the failures and writes a static report. `tracefault scan` exits 1 on a finding, so a CI job can fail on it (`src/tracefault/cli.py`, `cmd_scan`).
@@ -53,7 +70,28 @@ It is the chain of spans that decided when the trace ended. `critical_path` in `
 0 means no findings. 1 means at least one finding. 2 means the input could not be used: a usage error, an unreadable file, bad JSON, or no spans at all. Keeping 2 apart from 1 lets CI tell "the agent failed" from "the export broke". `tests/test_cli.py` checks each code.
 
 **14. What would you build next?**
-Run it on real traces from a real agent and label a sample by hand, so the numbers stop depending on the generator. Then embedding clustering, measured by purity against signature clustering. Both are in `docs/PROPOSALS.md`.
+Make the rules smarter on real traces. The two fixes I would try first are a tool name that understands shell commands in the public converter, and a `repeated_calls` rule that knows about retries and navigation. Then a human check of a sample of the labels. I would not tune any threshold on the real runs, because they are the evaluation set.
 
 **15. What are the limits of these numbers?**
-The failures are planted by a generator written alongside the rules. The rules catch the faults as the generator plants them. Real traces can fail in other ways and in more than one way at once. The README says this above the table.
+Three layers, kept apart in the README. The scripted numbers come from a generator written alongside the rules, so they are an upper bound. The record-lane numbers come from two small 3B models on a CPU running through a fake tool server, so they stress the detectors and say nothing about frontier models. The public lane is 300 runs of one agent family. Labels come from two copies of one model, so their agreement is optimistic.
+
+**16. What did the real-model run show?**
+The numbers block above has them. The same tool server produced very different failures for two models, so a detector that looks fine on one model can look different on another. Timeouts were the one clean win. `repeated_calls` never missed but raised many false alarms, and `unknown_tool` raised only false alarms on the public traces because the converter reads shell commands as tool names.
+
+**17. How did you check the detectors without checking them against themselves?**
+Gold labels never come from detector output or from the model under test. `label.py` renders each trace with no detector output and no resolved flag. It does show the harness exit status, which I count as a weakness for the context-overflow labels. Two labelers read each run alone. A third settles disagreements. Only then does `realeval.py` score the detectors. A test, `test_labels.py`, fails if a rendered sheet leaks a finding.
+
+**18. What is the outside check and what does it prove?**
+The public dataset records whether each run resolved its task. Nobody and nothing in the pipeline saw that field. The numbers block shows that flagged runs resolve much less often than unflagged ones, with intervals that do not overlap. It proves an association. It does not prove each flag is right, because long runs trip more detectors and also resolve less often.
+
+**19. What was the hardest bug?**
+Replay was not deterministic. Recorded Ollama replies carry ids and timestamps, so hashing a reply changed the cache key of the next step and replay raised `CacheMiss` or produced different span ids. The fix was to normalize replies before they enter the cache and to scope each key to its task. `test_record_replay.py` now replays every committed run and compares spans one by one.
+
+**20. Why are the OTel GenAI conventions pinned, and what is the risk?**
+Every `gen_ai.*` field is at Development status, so names can change without a deprecation period. `model.py` records the version the code was written against in `OTEL_VERSION`, and the README prints it. The real lane depends on this too: the agent and the public converter write `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result`. If upstream renames them, the converters and the detectors that read them change, and the pin tells you which version the code matches.
+
+**21. Why did embeddings not ship?**
+I measured them. FastEmbed with a small bge model scored the same as the signature within the intervals, and at five clusters it scored no better than one cluster holding everything. The test is weak, because the signature contains the failure type. Shipping embeddings would add a model download for no shown gain. The numbers block shows the comparison.
+
+**22. How do you know the tests test anything?**
+Mutation testing on the two detectors that count things: the numbers block gives the kill count. The survivors are equivalent mutants, changes in a default that cannot change any output, and `results/mutation.json` says why for each. I also keep property tests with Hypothesis for the converters and the detectors, and `mypy --strict` runs in CI.

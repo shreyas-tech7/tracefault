@@ -14,16 +14,17 @@ import platform
 import time
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 from . import __version__
 from .cluster import cluster
 from .convert import parse_text, to_jsonl, to_otlp
 from .detect import DEFAULTS, DETECTORS, scan, tuned_on_seed
-from .generate import FAULTS, generate
+from .generate import FAULTS, generate, generate_multi
 from .model import Trace
 
 TUNE_SEED = 1
-GRID = {
+GRID: dict[str, list[float]] = {
     "tool_error_loop.min_errors": [2, 3, 4, 5],
     "repeated_calls.min_repeats": [2, 3, 4, 5],
     "context_overflow.near_ratio": [0.8, 0.85, 0.9, 0.95],
@@ -47,7 +48,7 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return (lo, hi)
 
 
-def rate(k: int, n: int) -> dict:
+def rate(k: int, n: int) -> dict[str, Any]:
     lo, hi = wilson(k, n)
     return {"k": k, "n": n, "rate": k / n if n else 0.0, "lo": lo, "hi": hi}
 
@@ -62,7 +63,9 @@ def roundtrip(traces: list[Trace]) -> list[Trace]:
     return out
 
 
-def counts(traces: list[Trace], truth: dict, th: dict, only: str | None = None) -> dict:
+def counts(
+    traces: list[Trace], truth: dict[str, Any], th: dict[str, Any], only: str | None = None
+) -> dict[str, Any]:
     out = {}
     for k, fn in DETECTORS.items():
         if only and k != only:
@@ -77,12 +80,12 @@ def counts(traces: list[Trace], truth: dict, th: dict, only: str | None = None) 
     return out
 
 
-def f1(c: dict) -> float:
+def f1(c: dict[str, Any]) -> float:
     d = 2 * c["tp"] + c["fp"] + c["fn"]
     return 2 * c["tp"] / d if d else 0.0
 
 
-def tune(seed: int = TUNE_SEED, n_per_fault: int = 150, n_clean: int = 400) -> dict:
+def tune(seed: int = TUNE_SEED, n_per_fault: int = 150, n_clean: int = 400) -> dict[str, Any]:
     """Pick each threshold by F1 on its own failure type, one key at a time.
     A tie keeps the default."""
     traces, truth = generate(n_per_fault, n_clean, seed)
@@ -116,8 +119,8 @@ def _cpu() -> str:
 
 
 def run_bench(
-    seed: int, th: dict, n_per_fault: int = 150, n_clean: int = 400, tune_seed: int = TUNE_SEED
-) -> dict:
+    seed: int, th: dict[str, Any], n_per_fault: int = 150, n_clean: int = 400, tune_seed: int = TUNE_SEED
+) -> dict[str, Any]:
     shipped = tuned_on_seed()
     if seed in (tune_seed, shipped):
         raise ValueError(f"seed {seed} was used for tuning, pick another bench seed")
@@ -172,7 +175,54 @@ def run_bench(
     }
 
 
-def write_json(path: str | Path, data: dict) -> None:
+def write_json(path: str | Path, data: dict[str, Any]) -> None:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+
+
+SPAN_TYPES = ("tool_error_loop", "repeated_calls", "wrong_tool", "timeout", "unknown_tool")
+
+
+def run_extras(seed: int, th: dict[str, Any], n_per_fault: int = 150, n_per_pair: int = 60) -> dict[str, Any]:
+    """Span-level pointing accuracy and the two-fault interference table, on a held-out seed.
+
+    Pointing accuracy: among single-fault traces where the detector fires, the share whose
+    finding points at a span the generator added for that fault. Interference: recall of each
+    detector on traces that carry two planted faults, next to its recall when alone.
+    """
+    shipped = tuned_on_seed()
+    if seed in (TUNE_SEED, shipped):
+        raise ValueError(f"seed {seed} was used for tuning, pick another bench seed")
+    span_truth: dict[str, list[str]] = {}
+    traces, truth = generate(n_per_fault, 0, seed, span_truth)
+    span_level, alone = {}, {}
+    for k in FAULTS:
+        mine = [t for t in traces if truth[t.trace_id] == k]
+        hit = [t for t in mine if DETECTORS[k](t, th)]
+        alone[k] = rate(len(hit), len(mine))
+        if k in SPAN_TYPES:
+            ok = sum(any(f.span_id in span_truth[t.trace_id] for f in DETECTORS[k](t, th)) for t in hit)
+            span_level[k] = {"fires": rate(len(hit), len(mine)), "pointed": rate(ok, len(hit))}
+    multi, mtruth = generate_multi(n_per_pair, seed)
+    with_: dict[str, dict[str, Any]] = {k: {} for k in FAULTS}
+    for a in FAULTS:
+        for b in FAULTS:
+            if a == b:
+                continue
+            both = [t for t in multi if set(mtruth[t.trace_id]) == {a, b}]
+            with_[a][b] = rate(sum(bool(DETECTORS[a](t, th)) for t in both), len(both))
+    return {
+        "meta": {
+            "tool": f"tracefault {__version__}",
+            "date": dt.date.today().isoformat(),
+            "seed": seed,
+            "model": "none (rule detectors, synthetic traces)",
+            "single_traces": len(traces),
+            "multi_traces": len(multi),
+            "per_pair": n_per_pair,
+            "thresholds": th,
+        },
+        "span_level": span_level,
+        "interference": {"alone": alone, "with": with_},
+    }
