@@ -71,9 +71,13 @@ def test_kappa_is_symmetric_and_bounded(a, b):
     n = min(len(a), len(b))
     a, b = a[:n], b[:n]
     k = realeval.kappa_binary(a, b)
-    assert -1.0 - 1e-9 <= k <= 1.0 + 1e-9
-    assert abs(k - realeval.kappa_binary(b, a)) < 1e-9
-    assert realeval.kappa_binary(a, a) == 1.0
+    k2 = realeval.kappa_binary(b, a)
+    assert (k is None) == (k2 is None)
+    if k is not None and k2 is not None:
+        assert -1.0 - 1e-9 <= k <= 1.0 + 1e-9
+        assert abs(k - k2) < 1e-9
+    same = realeval.kappa_binary(a, a)
+    assert same is None if len(set(a)) == 1 else same == 1.0
 
 
 @S

@@ -11,7 +11,7 @@ You are helping the owner of the tracefault repository (https://github.com/shrey
 5. Open https://shreyas-tech7.github.io/tracefault/ and check that the home, Quickstart, Results, Write-up, Design, CLI reference and Runbook pages render with no broken images. Open `/demo/`, wait for "Ready.", pick each sample and press Scan. Report anything that does not load.
 6. Upload `docs/social-preview.png` in Settings, General, Social preview.
 7. Set the About box description from `docs/GITHUB_ABOUT.md`, set the website to the Pages URL and add the topics from `docs/topics.txt`.
-8. Check that the pull request from `claude/tracefault-v0-2-upgrade-0tgiv0` shows all checks green.
+8. Check that the pull request from `upgrade/v2` shows all checks green.
 
 ## What not to do
 
@@ -23,10 +23,10 @@ End with a short report: each step, done or not done, and what you saw. Say plai
 
 ## Next Claude Code prompt
 
-Context: tracefault v0.2.0 is on branch `claude/tracefault-v0-2-upgrade-0tgiv0` with an open draft pull request (number 4). It adds real-model traces recorded on Actions, blind double labels, an outside check on a public dataset, packaging, CI hardening, a docs site and a browser demo.
+Context: tracefault v0.2.0 is on branch `upgrade/v2` with an pull request 9 (ready for review). It adds live mode (an OTLP receiver checked against a stock Collector), importers for Langfuse and Phoenix, a red-team set, real-model traces recorded on Actions, blind double labels, an outside check on a public dataset, packaging, CI hardening, a docs site and a browser demo.
 
-Complete: every item in `docs/build/v2/feature_list.json` marked `passes: true`. The detectors do poorly on real traces in places (repeated calls, unknown tool, context overflow) and the README says so.
+Complete: every item in `docs/build/v2/feature_list.json` marked `passes: true`. The detectors do poorly on real traces in places and the README says so.
 
 Open: the steps in `docs/HUMAN_STEPS.md` that only the owner can do, plus issues 5 to 8.
 
-Resume launcher: "Read AGENTS.md, then docs/build/v2/UPGRADE_PROMPT.md, and follow it. Resume from docs/build/v2/PROGRESS.md on branch claude/tracefault-v0-2-upgrade-0tgiv0. Do not ask questions. Do not stop until every Done-means item is true or blocked with a fallback."
+Resume launcher: "Read AGENTS.md, then docs/build/v2/UPGRADE_PROMPT.md, and follow it. Resume from docs/build/v2/PROGRESS.md on branch upgrade/v2. Do not ask questions. Finish at least one whole phase."

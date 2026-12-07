@@ -235,3 +235,70 @@ def test_stats_endpoint_reports_progress(live):
             break
         time.sleep(0.05)
     assert s["traces"] == 1 and s["with_findings"] == 1 and s["spans"] > 0 and s["waiting"] == 0
+
+
+def test_assembler_caps_the_total_and_keeps_the_root_flag():
+    """Broken case: many traces each under the per-trace cap exhaust memory together."""
+    asm = serve.Assembler(settle=1.0, idle=10.0, max_traces=10, max_spans=4, max_total=6)
+    a, b = _bad_trace(), _bad_trace()
+    asm.add(spans_from_otlp(_split(a, 1)[0])[:4], now=0.0)
+    with pytest.raises(serve.Overflow) as e:
+        asm.add(spans_from_otlp(_split(b, 1)[0])[:4], now=0.0)
+    assert not isinstance(e.value, serve.TooLarge)
+    with pytest.raises(serve.TooLarge):
+        asm.add(spans_from_otlp(_split(a, 1)[0])[4:], now=0.0)  # past the per-trace cap
+    assert len(asm.flush_all()) == 1
+    asm.add(spans_from_otlp(_split(b, 1)[0])[:4], now=1.0)  # the count came back down
+
+
+def test_an_oversized_trace_is_a_413_not_a_retryable_429(tmp_path):
+    srv = serve.make_server("127.0.0.1", 0, tmp_path / "f.jsonl", settle=0.2, idle=5.0)
+    srv.asm.max_spans = 2
+    srv.start()
+    try:
+        assert _post(srv.server_address[1], json.dumps(to_otlp([_bad_trace()])).encode())[0] == 413
+    finally:
+        srv.stop()
+
+
+def test_the_scorer_survives_a_failing_pass(live, monkeypatch):
+    srv, out = live
+    real = serve.scan
+    calls = []
+
+    def flaky(t, th=None):
+        calls.append(1)
+        if len(calls) == 1:
+            raise OSError("disk full")
+        return real(t, th)
+
+    monkeypatch.setattr(serve, "scan", flaky)
+    port = srv.server_address[1]
+    _post(port, json.dumps(to_otlp([_bad_trace()])).encode())
+    deadline = time.time() + 5
+    while time.time() < deadline and srv.errors < 1:
+        time.sleep(0.05)
+    _post(port, json.dumps(to_otlp([_bad_trace()])).encode())
+    deadline = time.time() + 5
+    while time.time() < deadline and srv.scored < 1:
+        time.sleep(0.05)
+    assert srv.errors == 1 and srv.scored >= 1 and _lines(out)
+
+
+def test_a_rejected_request_closes_the_connection():
+    import http.client
+
+    srv = serve.make_server("127.0.0.1", 0, "/tmp/unused-findings.jsonl")
+    srv.start()
+    try:
+        c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+        c.request(
+            "POST",
+            "/v1/traces",
+            body=b"GET /healthz HTTP/1.1\r\n\r\n",
+            headers={"Content-Type": "text/plain"},
+        )
+        r = c.getresponse()
+        assert r.status == 415 and r.getheader("Connection") == "close"
+    finally:
+        srv.stop()

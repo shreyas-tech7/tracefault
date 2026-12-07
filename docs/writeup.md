@@ -18,7 +18,7 @@ We committed a cache of every model reply, so anyone can replay a run offline an
 
 ## Labels the detectors never saw
 
-To score the detectors we needed gold labels that did not come from the detectors. Two labeler agents read 160 real runs, 80 recorded and 80 public, each alone and without any detector output. A third settled their disagreements. They disagreed on [6 runs, with any-failure kappa 0.98 and 96.2% exact agreement](https://github.com/shreyas-tech7/tracefault/blob/main/results/label-agreement.json).
+To score the detectors we needed gold labels that did not come from the detectors. Two labeler agents read 240 real runs, 120 recorded and 120 public, each alone and without any detector output. A third settled their disagreements. They disagreed on [9 runs, with any-failure kappa 0.98 and 96.2% exact agreement](https://github.com/shreyas-tech7/tracefault/blob/main/results/label-agreement.json).
 
 That agreement is flattering and we know why. Both labelers are the same model, so their mistakes are correlated. We would trust a human second pair of eyes more, and we list that as a step for the owner.
 

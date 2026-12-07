@@ -21,8 +21,9 @@ from .model import Trace
 TYPES = tuple(DETECTORS)
 
 
-def kappa_binary(a: list[bool], b: list[bool]) -> float:
-    """Cohen's kappa for two raters and a yes/no label."""
+def kappa_binary(a: list[bool], b: list[bool]) -> float | None:
+    """Cohen's kappa for two raters and a yes/no label. None when it is undefined, which is the
+    case when both raters give every item the same answer (expected agreement is 1)."""
     n = len(a)
     if n == 0 or n != len(b):
         raise ValueError("need two equal, non-empty lists")
@@ -30,7 +31,7 @@ def kappa_binary(a: list[bool], b: list[bool]) -> float:
     pa, pb = sum(a) / n, sum(b) / n
     pe = pa * pb + (1 - pa) * (1 - pb)
     if pe == 1:
-        return 1.0 if po == 1 else 0.0
+        return None
     return (po - pe) / (1 - pe)
 
 

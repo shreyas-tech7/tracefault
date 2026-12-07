@@ -264,8 +264,8 @@
   "steps": [
    "git status"
   ],
-  "passes": false,
-  "evidence": "Reviewer subagent report handled (fixes in DECISIONS.md). Outside-check subagent cloned the branch, followed the README quickstart and passed every item. Final init.sh, readme --check, mypy strict, ruff S, actionlint, zizmor, gitleaks on full history, pip-audit, mkdocs strict and the link checker all exit 0. Draft pull request 4 is open. HUMAN_STEPS and COWORK_PROMPT written.",
+  "passes": true,
+  "evidence": "Release check run: reviewer subagent (fixes applied or logged), gitleaks full history clean, pip-audit clean, ruff S, actionlint, zizmor offline, links ok, outside check subagent 10 of 10 pass. CHANGELOG, HUMAN_STEPS and COWORK_PROMPT updated, PR 9 open.",
   "phase": "D"
  }
 ]

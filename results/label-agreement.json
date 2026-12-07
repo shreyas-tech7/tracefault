@@ -10,7 +10,7 @@
     "budget_exhaustion": {
       "a_yes": 0,
       "b_yes": 0,
-      "kappa": 1.0,
+      "kappa": null,
       "n": 240
     },
     "context_overflow": {
@@ -26,7 +26,7 @@
     "handoff_drop": {
       "a_yes": 0,
       "b_yes": 0,
-      "kappa": 1.0,
+      "kappa": null,
       "n": 240
     },
     "repeated_calls": {
@@ -56,7 +56,7 @@
     "wrong_tool": {
       "a_yes": 0,
       "b_yes": 0,
-      "kappa": 1.0,
+      "kappa": null,
       "n": 240
     }
   }

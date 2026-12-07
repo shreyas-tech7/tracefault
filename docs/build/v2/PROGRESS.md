@@ -1,4 +1,4 @@
-Session: running since 2026-12-07T14:29Z
+Session: idle
 # v2 progress
 
 ## Phases
@@ -7,13 +7,17 @@ Session: running since 2026-12-07T14:29Z
 | --- | --- | --- | --- |
 | A | Real numbers (S01, P01, P02) | done | 2026-12-07 |
 | B | Depth and outside check (S02, P03 to P06) | done | 2026-12-07 |
-| C | Ship (P07 to P10, S03 to S10) | done, final recheck pending | 2026-12-07 |
-| D | Prove and polish (P11, S11, S12) | not started | |
+| C | Ship (P07 to P10, S03 to S10) | done | 2026-12-07 |
+| D | Prove and polish (P11, S11, S12) | done | 2026-12-07 |
 
 The newer prompt renumbered the P items and raised some bars (P02 at least 300 runs, P03 at least 200 labels), so `feature_list.json` was remapped on 2026-12-07. See DECISIONS.md.
 
 
 Branch: `upgrade/v2` (it holds the merged older run from `claude/tracefault-v0-2-upgrade-0tgiv0`).
+
+## Session of 2026-12-07 (this run)
+- Phases B, C and D finished. Live mode checked against a stock Collector, importers, red team (4 of 13 caught after three fixes), reviewer fixes, outside check (10 of 10 pass), hand-off files.
+- Waiting on Actions: CI on the last commit. Nothing else is open.
 
 ## Done (every item verified with a command, see `feature_list.json`)
 - P01 to P08 and S01 to S12.

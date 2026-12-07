@@ -58,7 +58,7 @@ def _text(v: Any) -> str:
 def _int(v: Any, where: str) -> int:
     try:
         n = int(v)
-    except (TypeError, ValueError) as e:
+    except (TypeError, ValueError, OverflowError) as e:
         raise InputError(f"{where}: not a whole number: {_text(v)[:60]!r}") from e
     if n < 0:
         raise InputError(f"{where}: negative number {n}")

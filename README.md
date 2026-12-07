@@ -78,11 +78,11 @@ Two labelers read 240 real runs (120 recorded, 120 public) without seeing any de
 | tool error loop | 7/28 = 25.0% (12.7 to 43.4) | 7/15 = 46.7% (24.8 to 69.9) | 0.82 |
 | identical repeated calls | 13/47 = 27.7% (16.9 to 41.8) | 13/13 = 100.0% (77.2 to 100.0) | 0.91 |
 | context overflow | none | 0/31 = 0.0% (0.0 to 11.0) | 1.00 |
-| wrong tool for the task | none | none | 1.00 |
+| wrong tool for the task | none | none | n/a |
 | timeout | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | 1.00 |
-| budget exhaustion | 0/5 = 0.0% (0.0 to 43.4) | none | 1.00 |
+| budget exhaustion | 0/5 = 0.0% (0.0 to 43.4) | none | n/a |
 | call to a tool that does not exist | 0/20 = 0.0% (0.0 to 16.1) | none | 0.00 |
-| handoff drops a required field | none | none | 1.00 |
+| handoff drops a required field | none | none | n/a |
 
 Clean runs flagged by any detector, all lanes: 31/180 = 17.2% (12.4 to 23.4). By lane: recorded 0/98 = 0.0% (0.0 to 3.8), public 31/82 = 37.8% (28.1 to 48.6). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 54/60 = 90.0% (79.9 to 95.3).
 
@@ -167,7 +167,7 @@ Measured 2026-12-07 by `scripts/quality.py`, file `results/quality.json`.
 
 | Signal | v0.1.0-rc1 | This release |
 | --- | --- | --- |
-| Tests | 131 | 276 |
+| Tests | 131 | 300 |
 | Line coverage | 94% | 91% |
 | `mypy --strict` | not run | clean |
 | Mutation score (loop and repeated-call detectors) | not run | 94.4% of 54 mutants |
@@ -189,7 +189,7 @@ You need Python 3.11 or newer and git. No key, no account and no network after t
 git clone https://github.com/shreyas-tech7/tracefault.git
 cd tracefault
 ./init.sh                       # venv, install, lint, link check, all tests offline
-.venv/bin/tracefault demo       # generate 20 traces, scan them, write a report
+.venv/bin/tracefault demo       # generate 20 traces, scan them, write a report to a temp folder (the path is printed)
 .venv/bin/tracefault scan examples/otel_genai.json --html report.html
 echo "exit code: $?"            # 1, because the example holds a tool error loop
 ```
@@ -219,7 +219,7 @@ A results page that opens from disk is in [docs/index.html](docs/index.html). An
 - The benchmark failures come from a generator. The rules and the generator share assumptions, so these numbers are an upper bound for traces that look like the generated ones.
 - Several detectors need limits that most tracers do not record today. Without `tracefault.tools.allowed`, the wrong tool detector skips the trace.
 - The OTel GenAI conventions are at Development status. Field names can change. The pin is below the rules table.
-- A red team of 13 evasive traces evaded the detectors at first, and 4 of them are now caught, while 9 still slip past thresholds or missing settings. See [docs/REDTEAM.md](docs/REDTEAM.md).
+- A red team of 13 evasive traces slipped past the detectors, and 3 cheap fixes now catch 3 more, while 9 still slip past thresholds or missing settings. See [docs/REDTEAM.md](docs/REDTEAM.md).
 - Signature clustering splits failures that differ only in tool names. Clustering with small embeddings was measured and showed no gain over signatures on a weak test, so it is not shipped.
 - Cost needs a price table you pass with `--prices`. tracefault ships no prices, because prices change.
 - Live mode (`tracefault serve`) reads OTLP JSON only, keeps traces in memory and writes findings to a file. There is no database, no dashboard and no LLM judge. That is by design.

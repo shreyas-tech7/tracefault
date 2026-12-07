@@ -17,6 +17,7 @@ traces and spans held in memory is capped.
 from __future__ import annotations
 
 import json
+import sys
 import threading
 import time
 import zlib
@@ -32,19 +33,30 @@ MAX_BODY = 16 * 1024 * 1024
 
 
 class Overflow(Exception):
-    """Too many traces or too many spans are waiting."""
+    """Too many traces or too many spans are waiting. The sender may retry later."""
+
+
+class TooLarge(Overflow):
+    """One trace is over the span cap. Retrying cannot help, so this is not a retryable status."""
 
 
 class Assembler:
     """Collect spans by trace id and say when a trace is complete."""
 
     def __init__(
-        self, settle: float = 1.0, idle: float = 10.0, max_traces: int = 5000, max_spans: int = 20000
+        self,
+        settle: float = 1.0,
+        idle: float = 10.0,
+        max_traces: int = 5000,
+        max_spans: int = 20000,
+        max_total: int = 500000,
     ):
         self.settle, self.idle = settle, idle
-        self.max_traces, self.max_spans = max_traces, max_spans
+        self.max_traces, self.max_spans, self.max_total = max_traces, max_spans, max_total
         self._spans: dict[str, list[Span]] = {}
         self._last: dict[str, float] = {}
+        self._root: set[str] = set()
+        self._total = 0
 
     def add(self, spans: list[Span], now: float) -> None:
         by: dict[str, list[Span]] = {}
@@ -55,16 +67,21 @@ class Assembler:
             raise Overflow("too many traces are waiting")
         for tid, ss in by.items():
             if len(self._spans.get(tid, [])) + len(ss) > self.max_spans:
-                raise Overflow(f"trace {tid[:16]} has too many spans")
+                raise TooLarge(f"trace {tid[:16]} has too many spans")
+        if self._total + len(spans) > self.max_total:
+            raise Overflow("too many spans are waiting")
         for tid, ss in by.items():
             self._spans.setdefault(tid, []).extend(ss)
             self._last[tid] = now
+            if any(s.parent_id is None for s in ss):
+                self._root.add(tid)
+        self._total += len(spans)
 
     def ready(self, now: float) -> list[Trace]:
         out = []
         for tid in list(self._spans):
             quiet = now - self._last[tid]
-            has_root = any(s.parent_id is None for s in self._spans[tid])
+            has_root = tid in self._root
             if (has_root and quiet >= self.settle) or quiet >= self.idle:
                 out.append(self._pop(tid))
         return out
@@ -74,7 +91,10 @@ class Assembler:
 
     def _pop(self, tid: str) -> Trace:
         self._last.pop(tid, None)
-        return Trace(tid, self._spans.pop(tid))
+        self._root.discard(tid)
+        spans = self._spans.pop(tid)
+        self._total -= len(spans)
+        return Trace(tid, spans)
 
 
 def _inflate(body: bytes, limit: int) -> bytes:
@@ -103,7 +123,7 @@ class LiveServer(ThreadingHTTPServer):
         self.out, self.th, self.stats_path, self.max_body = Path(out), th, stats, max_body
         self.asm = Assembler(settle, idle)
         self.lock = threading.Lock()
-        self.scored = self.with_findings = self.findings = self.rejected = self.spans = 0
+        self.scored = self.with_findings = self.findings = self.rejected = self.spans = self.errors = 0
         self._halt = threading.Event()
         self._workers: list[threading.Thread] = []
         self._stopped = False
@@ -118,9 +138,17 @@ class LiveServer(ThreadingHTTPServer):
 
     def _flusher(self) -> None:
         while not self._halt.wait(0.1):
-            with self.lock:
-                done = self.asm.ready(time.monotonic())
-            self._score(done)
+            try:
+                with self.lock:
+                    done = self.asm.ready(time.monotonic())
+                self._score(done)
+            except Exception as e:  # noqa: BLE001  (the scorer must outlive one bad pass)
+                self._fail(e)
+
+    def _fail(self, e: Exception) -> None:
+        with self.lock:
+            self.errors += 1
+        print(f"tracefault serve: scoring error: {e.__class__.__name__}: {str(e)[:200]}", file=sys.stderr)
 
     def _score(self, traces: list[Trace]) -> None:
         if not traces:
@@ -149,6 +177,7 @@ class LiveServer(ThreadingHTTPServer):
                 "with_findings": self.with_findings,
                 "findings": self.findings,
                 "rejected": self.rejected,
+                "errors": self.errors,
                 "spans": self.spans,
                 "waiting": len(self.asm._spans),
             }
@@ -165,7 +194,10 @@ class LiveServer(ThreadingHTTPServer):
             t.join(timeout=5)
         with self.lock:
             rest = self.asm.flush_all()
-        self._score(rest)
+        try:
+            self._score(rest)
+        except Exception as e:  # noqa: BLE001
+            self._fail(e)
         if self.stats_path:
             self.stats_path.write_text(
                 json.dumps(
@@ -174,6 +206,7 @@ class LiveServer(ThreadingHTTPServer):
                         "with_findings": self.with_findings,
                         "findings": self.findings,
                         "rejected": self.rejected,
+                        "errors": self.errors,
                     },
                     indent=1,
                 )
@@ -184,6 +217,7 @@ class LiveServer(ThreadingHTTPServer):
 class _Handler(BaseHTTPRequestHandler):
     server: LiveServer
     protocol_version = "HTTP/1.1"
+    timeout = 30  # a stalled sender cannot hold a thread for ever
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002  (name fixed by the base class)
         pass
@@ -193,11 +227,15 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+        if self.close_connection:
+            self.send_header("Connection", "close")
         self.end_headers()
         self.wfile.write(body)
 
     def _reject(self, code: int, why: str) -> None:
-        self.server.rejected += 1
+        with self.server.lock:
+            self.server.rejected += 1
+        self.close_connection = True  # the body was not read, so it must not be parsed as a request
         self._send(code, {"error": why})
 
     def do_GET(self) -> None:  # noqa: N802
@@ -236,6 +274,8 @@ class _Handler(BaseHTTPRequestHandler):
             return self._reject(400, str(e)[:200])
         try:
             self.server.ingest(spans)
+        except TooLarge as e:
+            return self._reject(413, str(e))
         except Overflow as e:
             return self._reject(429, str(e))
         self._send(200, {"partialSuccess": {}})

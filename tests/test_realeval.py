@@ -15,7 +15,7 @@ def test_kappa_known_values():
     assert realeval.kappa_binary([True, True, False, False], [True, False, False, False]) == pytest.approx(
         0.5
     )
-    assert realeval.kappa_binary([False] * 4, [False] * 4) == 1.0  # nobody flags: full agreement
+    assert realeval.kappa_binary([False] * 4, [False] * 4) is None  # nobody flags: kappa is 0/0, so undefined
     assert a  # keep the sets example readable
 
 

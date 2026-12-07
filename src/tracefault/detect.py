@@ -35,7 +35,7 @@ TIMEOUT_TEXT = re.compile(r"time ?out|timed out|deadline exceeded", re.I)
 UNKNOWN_TEXT = re.compile(r"(unknown|no such) (tool|function)|tool \S+ not found", re.I)
 CONTEXT_TEXT = re.compile(
     r"maximum context length|context (length|window) (exceeded|limit)|exceeds? the context|prompt is too long"
-    r"|too many tokens|context_length_exceeded",
+    r"|context_length_exceeded",
     re.I,
 )
 TRUNCATED = ("length", "max_tokens")

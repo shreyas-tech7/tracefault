@@ -4,7 +4,7 @@ A fresh agent read only the README and wrote 15 traces. Thirteen carry a real fa
 
 ## What happened
 
-At first one planted failure out of thirteen was caught. After three cheap fixes four are caught. Nine are still missed.
+At first one planted failure out of thirteen was caught (t13). Three cheap fixes added three more (t04, t05, t06), so four are caught now. Nine are still missed.
 
 | Trace | Planted failure | Result now | Why |
 | --- | --- | --- | --- |

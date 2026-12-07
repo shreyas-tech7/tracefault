@@ -22,11 +22,11 @@ Two labelers read 240 real runs (120 recorded, 120 public) without seeing any de
 | tool error loop | 7/28 = 25.0% (12.7 to 43.4) | 7/15 = 46.7% (24.8 to 69.9) | 0.82 |
 | identical repeated calls | 13/47 = 27.7% (16.9 to 41.8) | 13/13 = 100.0% (77.2 to 100.0) | 0.91 |
 | context overflow | none | 0/31 = 0.0% (0.0 to 11.0) | 1.00 |
-| wrong tool for the task | none | none | 1.00 |
+| wrong tool for the task | none | none | n/a |
 | timeout | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | 1.00 |
-| budget exhaustion | 0/5 = 0.0% (0.0 to 43.4) | none | 1.00 |
+| budget exhaustion | 0/5 = 0.0% (0.0 to 43.4) | none | n/a |
 | call to a tool that does not exist | 0/20 = 0.0% (0.0 to 16.1) | none | 0.00 |
-| handoff drops a required field | none | none | 1.00 |
+| handoff drops a required field | none | none | n/a |
 
 Clean runs flagged by any detector, all lanes: 31/180 = 17.2% (12.4 to 23.4). By lane: recorded 0/98 = 0.0% (0.0 to 3.8), public 31/82 = 37.8% (28.1 to 48.6). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 54/60 = 90.0% (79.9 to 95.3).
 
@@ -118,7 +118,7 @@ Measured 2026-12-07 by `scripts/quality.py`, file `results/quality.json`.
 
 | Signal | v0.1.0-rc1 | This release |
 | --- | --- | --- |
-| Tests | 131 | 276 |
+| Tests | 131 | 300 |
 | Line coverage | 94% | 91% |
 | `mypy --strict` | not run | clean |
 | Mutation score (loop and repeated-call detectors) | not run | 94.4% of 54 mutants |

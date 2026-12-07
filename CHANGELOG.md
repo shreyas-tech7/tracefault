@@ -1,10 +1,15 @@
 # Changelog
 
-## v0.2.0 (2026-12-04)
+## v0.2.0 (2026-12-07)
 
 - Real-model lane: tasks run by two small open models on a GitHub Actions CPU runner, recorded to a gzipped cache and replayed offline, byte for byte (`tracefault record`, `record-merge`).
 - Public lane: converter for the SWE-agent trajectories dataset (CC BY 4.0), 300 runs sampled with a fixed seed.
-- Blind double labeling of 160 real runs with kappa, per-detector confusion tables with Wilson intervals, and an outside check against the dataset's own resolved flag (`label-prep`, `label-merge`, `evalreal`).
+- Blind double labeling of 240 real runs with kappa, per-detector confusion tables with Wilson intervals, and an outside check against the dataset's own resolved flag (`label-prep`, `label-merge`, `evalreal`).
+- Live mode: `tracefault serve` is an OTLP over HTTP (JSON) receiver that scores each trace when it finishes. It was checked against a stock OpenTelemetry Collector and matched file mode exactly on the committed real traces.
+- Importers for Langfuse observation exports and Arize Phoenix span exports, read by `tracefault scan` (`--format auto|langfuse|phoenix`).
+- Tuned on half the labeled runs and scored on the other half, with the table in `docs/results.md`.
+- Red-team set of 15 traces in `evals/redteam/`, and three detector fixes it led to: repeated calls compare arguments as JSON, `max_tokens` counts as truncation and a prompt refused for its size is a context overflow.
+- Label agreement is `n/a` instead of 1.00 when both labelers never use a label.
 - Span-level pointing accuracy and a multi-fault interference table (`bench-extras`).
 - Embedding vs signature clustering comparison. Embeddings showed no measurable gain, so they are not shipped.
 - `--baseline`, `--write-baseline` and `--markdown` on `scan`, a composite GitHub Action (`action.yml`) with a job summary.
