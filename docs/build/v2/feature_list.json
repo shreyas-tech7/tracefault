@@ -243,7 +243,8 @@
    ".venv/bin/python -m pytest tests/test_redteam.py",
    "ls evals/redteam*"
   ],
-  "passes": false
+  "passes": true,
+  "evidence": "15 traces written by a fresh agent from the README alone, 13 evasive and 2 clean. First scan caught 1 of 13, three cheap fixes now catch 4 of 13. evals/redteam, docs/REDTEAM.md, tests/test_redteam.py."
  },
  {
   "id": "S11",

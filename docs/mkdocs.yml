@@ -36,6 +36,7 @@ nav:
       - Demo session: DEMO.md
   - Write-up: writeup.md
   - Design: DESIGN.md
+  - Red team: REDTEAM.md
   - Live mode: LIVE.md
   - Importers: IMPORTERS.md
   - CLI reference: CLI.md

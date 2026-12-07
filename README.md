@@ -47,7 +47,7 @@ The detectors and their thresholds:
 | `handoff_drop` | one required field missing, null or empty in the handoff payload | fixed (one event) |
 <!-- /gen:rules -->
 
-Limits come from the root span. The GenAI conventions define no limit attributes, so tracefault uses its own: `tracefault.context_limit`, `tracefault.budget_tokens`, `tracefault.timeout_s`, `tracefault.tools.allowed`, plus `tracefault.handoff.required` and `tracefault.handoff.payload` on a handoff span. The list of tools that exist comes from the convention's `gen_ai.tool.definitions`. When a trace leaves a limit out, its detector falls back to the error text or skips. See [examples/otel_genai.json](examples/otel_genai.json).
+Limits come from the root span. The GenAI conventions define no limit attributes, so tracefault uses its own: `tracefault.context_limit`, `tracefault.budget_tokens`, `tracefault.timeout_s`, `tracefault.tools.allowed`, plus `tracefault.handoff.required` and `tracefault.handoff.payload` on a handoff span (kind `other` in the JSONL format). The list of tools that exist comes from the convention's `gen_ai.tool.definitions`. When a trace leaves a limit out, its detector falls back to the error text or skips. See [examples/otel_genai.json](examples/otel_genai.json).
 
 <!-- gen:otel -->
 Field names are pinned to: open-telemetry/semantic-conventions-genai main branch, docs/gen-ai/gen-ai-spans.md and gen-ai-agent-spans.md fetched 2026-11-21 (core conventions v1.45.0 links). Status: Development.
@@ -219,6 +219,7 @@ A results page that opens from disk is in [docs/index.html](docs/index.html). An
 - The benchmark failures come from a generator. The rules and the generator share assumptions, so these numbers are an upper bound for traces that look like the generated ones.
 - Several detectors need limits that most tracers do not record today. Without `tracefault.tools.allowed`, the wrong tool detector skips the trace.
 - The OTel GenAI conventions are at Development status. Field names can change. The pin is below the rules table.
+- A red team of 13 evasive traces evaded the detectors at first, and 4 of them are now caught, while 9 still slip past thresholds or missing settings. See [docs/REDTEAM.md](docs/REDTEAM.md).
 - Signature clustering splits failures that differ only in tool names. Clustering with small embeddings was measured and showed no gain over signatures on a weak test, so it is not shipped.
 - Cost needs a price table you pass with `--prices`. tracefault ships no prices, because prices change.
 - Live mode (`tracefault serve`) reads OTLP JSON only, keeps traces in memory and writes findings to a file. There is no database, no dashboard and no LLM judge. That is by design.

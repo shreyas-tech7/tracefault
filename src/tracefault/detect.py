@@ -33,6 +33,12 @@ DEFAULTS = {
 }
 TIMEOUT_TEXT = re.compile(r"time ?out|timed out|deadline exceeded", re.I)
 UNKNOWN_TEXT = re.compile(r"(unknown|no such) (tool|function)|tool \S+ not found", re.I)
+CONTEXT_TEXT = re.compile(
+    r"maximum context length|context (length|window) (exceeded|limit)|exceeds? the context|prompt is too long"
+    r"|too many tokens|context_length_exceeded",
+    re.I,
+)
+TRUNCATED = ("length", "max_tokens")
 BUDGET_TEXT = re.compile(r"budget (exceeded|exhausted)|token limit reached|quota exceeded", re.I)
 
 
@@ -97,6 +103,19 @@ def tool_error_loop(t: Trace, th: dict[str, Any]) -> list[Finding]:
     return []
 
 
+def _canonical(args: Any) -> str:
+    """Arguments as one string, so the same JSON object with its keys in another order matches."""
+    if isinstance(args, str):
+        try:
+            args = json.loads(args)
+        except (ValueError, RecursionError):
+            return str(args)
+    try:
+        return json.dumps(args, sort_keys=True, default=str)
+    except (TypeError, ValueError, RecursionError):
+        return str(args)
+
+
 def repeated_calls(t: Trace, th: dict[str, Any]) -> list[Finding]:
     """Fires when one tool gets the same arguments `min_repeats` or more times and
     every one of those calls succeeds (the agent is stuck, not retrying)."""
@@ -105,7 +124,7 @@ def repeated_calls(t: Trace, th: dict[str, Any]) -> list[Finding]:
     for s in t.tools():
         if s.error:
             continue
-        key = (s.tool_name or s.name, str(s.attrs.get("gen_ai.tool.call.arguments", "")))
+        key = (s.tool_name or s.name, _canonical(s.attrs.get("gen_ai.tool.call.arguments", "")))
         seen[key] += 1
         if seen[key] == k:
             return [
@@ -122,15 +141,24 @@ def repeated_calls(t: Trace, th: dict[str, Any]) -> list[Finding]:
 def context_overflow(t: Trace, th: dict[str, Any]) -> list[Finding]:
     """Fires when a model call's input reaches `near_ratio` of the context limit and then
     shows truncation: a `length` finish, or the next model input drops below
-    `drop_ratio` of it. With no declared limit, it needs both truncation signs."""
+    `drop_ratio` of it. With no declared limit, it needs both truncation signs. A model call
+    whose error text says the prompt went over the window also fires, because providers refuse
+    such a prompt and report no input tokens."""
     near, drop = th["context_overflow.near_ratio"], th["context_overflow.drop_ratio"]
     limit = _num(t.conf("tracefault.context_limit"))
+    for s in t.llms():
+        if s.error and CONTEXT_TEXT.search(s.error):
+            return [
+                Finding(
+                    "context_overflow", t.trace_id, s.span_id, f"prompt over the context window: {s.error}"
+                )
+            ]
     llms = [s for s in t.llms() if s.input_tokens > 0]
     if not llms:
         return []
     for a, b in zip(llms, llms[1:] + [None], strict=True):
         reasons = a.attrs.get("gen_ai.response.finish_reasons")
-        length = reasons == "length" or (isinstance(reasons, list) and "length" in reasons)
+        length = reasons in TRUNCATED or (isinstance(reasons, list) and any(r in TRUNCATED for r in reasons))
         dropped = b is not None and b.input_tokens < drop * a.input_tokens
         if limit:
             hit = a.input_tokens >= near * limit and (length or dropped)
