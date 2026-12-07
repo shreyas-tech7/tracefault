@@ -3,55 +3,55 @@
     "by_detector_type": {
       "clusters": 5,
       "purity": {
-        "hi": 0.8533875205788248,
-        "k": 58,
-        "lo": 0.6666425143266057,
-        "n": 75,
-        "rate": 0.7733333333333333
+        "hi": 0.8676153579121442,
+        "k": 96,
+        "lo": 0.7266458695547726,
+        "n": 119,
+        "rate": 0.8067226890756303
       }
     },
     "embedding_at_10": {
       "clusters": 10,
       "purity": {
-        "hi": 0.8424525127124175,
-        "k": 57,
-        "lo": 0.6522102034171385,
-        "n": 75,
-        "rate": 0.76
+        "hi": 0.8463116015478573,
+        "k": 93,
+        "lo": 0.6991062373601347,
+        "n": 119,
+        "rate": 0.7815126050420168
       }
     },
     "embedding_same_k_as_types": {
       "clusters": 5,
       "purity": {
-        "hi": 0.7511788163638208,
-        "k": 49,
-        "lo": 0.5405453495587379,
-        "n": 75,
-        "rate": 0.6533333333333333
+        "hi": 0.7727696023417185,
+        "k": 83,
+        "lo": 0.6098369413698579,
+        "n": 119,
+        "rate": 0.6974789915966386
       }
     }
   },
   "embedding": {
-    "clusters": 61,
+    "clusters": 94,
     "purity": {
-      "hi": 0.9790669110399569,
-      "k": 71,
-      "lo": 0.8707382679518444,
-      "n": 75,
-      "rate": 0.9466666666666667
+      "hi": 0.9868524598185958,
+      "k": 115,
+      "lo": 0.9167502285215104,
+      "n": 119,
+      "rate": 0.9663865546218487
     }
   },
   "gold": {
-    "false_alarm": 49,
-    "repeated_calls": 12,
-    "timeout": 10,
-    "tool_error_loop": 4
+    "false_alarm": 83,
+    "repeated_calls": 13,
+    "timeout": 16,
+    "tool_error_loop": 7
   },
-  "k": 61,
+  "k": 94,
   "meta": {
     "date": "2026-12-07",
     "dim": 384,
-    "embed_id": "e2",
+    "embed_id": "e3",
     "fastembed": "0.9.1",
     "hf_repo": "Qdrant/bge-small-en-v1.5-onnx-Q",
     "hf_revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55",
@@ -59,16 +59,16 @@
     "model": "BAAI/bge-small-en-v1.5",
     "note": "same number of clusters for both methods; embedding text omits the detector name"
   },
-  "n": 75,
+  "n": 119,
   "signature": {
-    "clusters": 61,
+    "clusters": 94,
     "purity": {
-      "hi": 0.9863041839985135,
-      "k": 72,
-      "lo": 0.8888683137691623,
-      "n": 75,
-      "rate": 0.96
+      "hi": 0.9913899246884883,
+      "k": 116,
+      "lo": 0.9284938931712596,
+      "n": 119,
+      "rate": 0.9747899159663865
     },
-    "singleton_clusters": 54
+    "singleton_clusters": 80
   }
 }
