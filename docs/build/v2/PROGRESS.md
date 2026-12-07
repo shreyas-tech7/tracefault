@@ -1,3 +1,4 @@
+Session: running since 2026-12-07T14:29Z
 # v2 progress
 
 Branch: `claude/tracefault-v0-2-upgrade-0tgiv0`. Draft pull request: number 4.
