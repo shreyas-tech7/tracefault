@@ -60,17 +60,17 @@ The dataset reports 85 runs that ended by exhausting context. `context_overflow`
 
 ## Grouping failures
 
-Cluster purity against the labels on 75 detector findings from real runs (several runs give more than one finding), run e2 of 2026-12-07, embedding model BAAI/bge-small-en-v1.5 (`results/embed-compare.json`).
+Cluster purity against the labels on 119 detector findings from real runs (several runs give more than one finding), run e3 of 2026-12-07, embedding model BAAI/bge-small-en-v1.5 (`results/embed-compare.json`).
 
 | Method | Clusters | Purity, 95% CI |
 | --- | --- | --- |
-| Signature (shipped) | 61 | 72/75 = 96.0% (88.9 to 98.6) |
-| Embedding | 61 | 71/75 = 94.7% (87.1 to 97.9) |
-| Group by detector type | 5 | 58/75 = 77.3% (66.7 to 85.3) |
-| Embedding, same cluster count | 5 | 49/75 = 65.3% (54.1 to 75.1) |
-| One cluster (always the most common label) | 1 | 49/75 = 65.3% (54.1 to 75.1) |
+| Signature (shipped) | 94 | 116/119 = 97.5% (92.8 to 99.1) |
+| Embedding | 94 | 115/119 = 96.6% (91.7 to 98.7) |
+| Group by detector type | 5 | 96/119 = 80.7% (72.7 to 86.8) |
+| Embedding, same cluster count | 5 | 83/119 = 69.7% (61.0 to 77.3) |
+| One cluster (always the most common label) | 1 | 83/119 = 69.7% (61.0 to 77.3) |
 
-Signature clusters are mostly singletons here (54 of 61), so high purity at that count says little, and the signature contains the failure type, which makes its score close to circular. At that count signature and embedding intervals overlap completely. At five clusters the embedding scores no better than putting everything in one cluster and is below grouping by detector type. The honest reading is no measurable difference from a weak test. Embeddings are not shipped because they added a download and showed no gain.
+Signature clusters are mostly singletons here (80 of 94), so high purity at that count says little, and the signature contains the failure type, which makes its score close to circular. At that count signature and embedding intervals overlap completely. At five clusters the embedding scores no better than putting everything in one cluster and is below grouping by detector type. The honest reading is no measurable difference from a weak test. Embeddings are not shipped because they added a download and showed no gain.
 
 ## Scripted harness
 

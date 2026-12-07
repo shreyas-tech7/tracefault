@@ -26,7 +26,7 @@ Real-trace numbers from `results/real-eval.json`, `results/record-summary.json`,
 - clean real runs flagged: 31/180 = 17.2% (12.4 to 23.4)
 - outside check, flagged runs resolved: 12/157 = 7.6% (4.4 to 12.9)
 - outside check, unflagged runs resolved: 43/143 = 30.1% (23.2 to 38.0)
-- clustering at five clusters: embedding 49/75 = 65.3% (54.1 to 75.1), by detector type 58/75 = 77.3% (66.7 to 85.3)
+- clustering at five clusters: embedding 83/119 = 69.7% (61.0 to 77.3), by detector type 96/119 = 80.7% (72.7 to 86.8)
 - mutation score: 51 of 54 mutants killed
 <!-- /gen:qareal -->
 

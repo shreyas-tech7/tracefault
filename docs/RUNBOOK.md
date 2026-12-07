@@ -50,3 +50,5 @@ Edit `embed/request.json` (new `embed_id`) and push. `embed.yml` downloads the s
 - **Replay raises `CacheMiss`:** the agent code or the request changed after the recording. Record again, or restore the code.
 - **`tracefault readme --check` fails:** run `tracefault readme` and commit the result.
 - **A workflow cannot push:** the bot needs `contents: write` on that job. Check the job's `permissions`.
+
+- **A push re-recorded a finished run:** a new branch, or a merge, counts `record/request.json` as changed. `record_plan.py` now skips a push whose run id already has `results/record/<run_id>/meta.json`. To record that run again on purpose, use "Run workflow" by hand, and expect different traces: a second recording is not the same as the first, so labels made on the first no longer fit.

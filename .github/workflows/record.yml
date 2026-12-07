@@ -21,15 +21,19 @@ jobs:
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
+      skip: ${{ steps.m.outputs.skip }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
       - id: m
+        env:
+          EVENT: ${{ github.event_name }}
         run: python3 scripts/record_plan.py record/request.json >> "$GITHUB_OUTPUT"
 
   record:
     needs: plan
+    if: needs.plan.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -95,8 +99,8 @@ jobs:
           if-no-files-found: warn
 
   collect:
-    needs: record
-    if: always()
+    needs: [plan, record]
+    if: always() && needs.plan.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
