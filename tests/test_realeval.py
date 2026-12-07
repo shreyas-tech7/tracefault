@@ -113,7 +113,9 @@ def _half_set(n=10):
         for kind, times, labels in (("ok", 3, []), ("stuck", 6, ["repeated_calls"])):
             tid = f"{kind}{i}"
             traces[tid] = _repeat_trace(times)
-            cases.append({"id": tid, "trace_id": tid, "source": "record:m" if i % 2 else "public:x", "labels": labels})
+            cases.append(
+                {"id": tid, "trace_id": tid, "source": "record:m" if i % 2 else "public:x", "labels": labels}
+            )
     return traces, cases
 
 

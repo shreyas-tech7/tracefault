@@ -195,6 +195,28 @@ options:
   --out OUT
 ```
 
+## `tracefault serve`
+
+receive OTLP JSON over HTTP and score each trace as it finishes
+
+```text
+usage: tracefault serve [-h] --out OUT [--host HOST] [--port PORT] [--settle SETTLE]
+                        [--idle IDLE] [--stats STATS] [--thresholds THRESHOLDS]
+                        [--allow-public]
+
+options:
+  -h, --help            show this help message and exit
+  --out OUT             JSON Lines file to append findings to
+  --host HOST
+  --port PORT           0 picks a free port (default 4318)
+  --settle SETTLE       seconds without new spans before a rooted trace is scored
+  --idle IDLE           seconds without new spans before a trace with no root is scored
+  --stats STATS         write trace and finding counts here when the server stops
+  --thresholds THRESHOLDS
+                        thresholds JSON, as for scan
+  --allow-public        allow a bind address other than this machine
+```
+
 ## `tracefault demo`
 
 generate a few traces, scan them, write a report

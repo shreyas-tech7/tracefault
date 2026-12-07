@@ -139,6 +139,37 @@ def cmd_scan(a: argparse.Namespace) -> int:
     return FOUND if any(f.type in fail_on for _, f in pairs) else OK
 
 
+def cmd_serve(a: argparse.Namespace) -> int:
+    import signal
+    import threading
+
+    from . import serve
+
+    if a.host not in ("127.0.0.1", "localhost", "::1") and not a.allow_public:
+        print(
+            "tracefault: error: the receiver has no sign-in, so it only binds to this machine. "
+            "Pass --allow-public to listen on another address.",
+            file=sys.stderr,
+        )
+        return ERROR
+    try:
+        th = load_thresholds()
+        th.update((_json_file(a.thresholds) or {}).get("thresholds", {}))
+        srv = serve.make_server(a.host, a.port, a.out, a.settle, a.idle, stats=a.stats, th=th)
+    except (InputError, OSError) as e:
+        print(f"tracefault: error: {clean(e)}", file=sys.stderr)
+        return ERROR
+    done = threading.Event()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: done.set())
+    srv.start()
+    print(f"listening on http://{a.host}:{srv.server_address[1]}/v1/traces", flush=True)
+    done.wait()
+    srv.stop()
+    print(f"scored {srv.scored} traces: {srv.with_findings} with findings, {srv.findings} findings")
+    return OK
+
+
 def cmd_generate(a: argparse.Namespace) -> int:
     traces, truth = generate(a.per_fault, a.clean, a.seed)
     out = Path(a.out)
@@ -473,6 +504,26 @@ def parser() -> argparse.ArgumentParser:
     rm.add_argument("--in", dest="src", required=True)
     rm.add_argument("--out", required=True)
     rm.set_defaults(fn=cmd_record_merge)
+
+    sv = sub.add_parser("serve", help="receive OTLP JSON over HTTP and score each trace as it finishes")
+    sv.add_argument("--out", required=True, help="JSON Lines file to append findings to")
+    sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=4318, help="0 picks a free port (default 4318)")
+    sv.add_argument(
+        "--settle", type=float, default=1.0, help="seconds without new spans before a rooted trace is scored"
+    )
+    sv.add_argument(
+        "--idle",
+        type=float,
+        default=10.0,
+        help="seconds without new spans before a trace with no root is scored",
+    )
+    sv.add_argument("--stats", help="write trace and finding counts here when the server stops")
+    sv.add_argument("--thresholds", help="thresholds JSON, as for scan")
+    sv.add_argument(
+        "--allow-public", action="store_true", help="allow a bind address other than this machine"
+    )
+    sv.set_defaults(fn=cmd_serve)
 
     d = sub.add_parser("demo", help="generate a few traces, scan them, write a report")
     d.add_argument("--out")
