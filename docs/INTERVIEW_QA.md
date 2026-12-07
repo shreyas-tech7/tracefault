@@ -14,16 +14,16 @@ Numbers from `results/final-seed2026.json` (seed 2026, 2026-12-04):
 <!-- /gen:qa -->
 
 <!-- gen:qareal -->
-Real-trace numbers from `results/real-eval.json`, `results/record-summary.json`, `results/label-agreement.json`, `results/embed-compare.json` and `results/mutation.json` (run of 2026-12-04):
+Real-trace numbers from `results/real-eval.json`, `results/record-summary.json`, `results/label-agreement.json`, `results/embed-compare.json` and `results/mutation.json` (run of 2026-12-07):
 
 - record lane, llama3-2-3b: flagged 16/150 = 10.7% (6.7 to 16.6)
 - record lane, qwen2-5-3b: flagged 37/150 = 24.7% (18.5 to 32.1)
-- labelers: any-failure kappa 0.98 on 160 runs, 6 disagreements
-- timeout precision 10/11 = 90.9% (62.3 to 98.4), recall 10/12 = 83.3% (55.2 to 95.3)
-- repeated calls precision 12/29 = 41.4% (25.5 to 59.3)
-- unknown tool precision 0/12 = 0.0% (0.0 to 24.3)
-- context overflow recall 0/24 = 0.0% (0.0 to 13.8)
-- clean real runs flagged: 16/120 = 13.3% (8.4 to 20.6)
+- labelers: any-failure kappa 0.98 on 240 runs, 9 disagreements
+- timeout precision 16/19 = 84.2% (62.4 to 94.5), recall 16/20 = 80.0% (58.4 to 91.9)
+- repeated calls precision 13/47 = 27.7% (16.9 to 41.8)
+- unknown tool precision 0/20 = 0.0% (0.0 to 16.1)
+- context overflow recall 0/31 = 0.0% (0.0 to 11.0)
+- clean real runs flagged: 31/180 = 17.2% (12.4 to 23.4)
 - outside check, flagged runs resolved: 12/157 = 7.6% (4.4 to 12.9)
 - outside check, unflagged runs resolved: 43/143 = 30.1% (23.2 to 38.0)
 - clustering at five clusters: embedding 49/75 = 65.3% (54.1 to 75.1), by detector type 58/75 = 77.3% (66.7 to 85.3)

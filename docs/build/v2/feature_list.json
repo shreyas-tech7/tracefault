@@ -54,8 +54,8 @@
    ".venv/bin/python -m pytest tests/test_labels.py",
    "test $(wc -l < evals/cases.jsonl) -ge 200"
   ],
-  "passes": false,
-  "evidence": "tests/test_labels.py passes; evals/cases.jsonl has 160 labeled runs; any-failure kappa 0.983 in results/label-agreement.json; 6 adjudicated.",
+  "passes": true,
+  "evidence": "evals/cases.jsonl has 240 labeled runs (120 recorded, 120 public). Two blind labeler subagents, third settled 9 disagreements. Any-failure kappa 0.978 in results/label-agreement.json. tests/test_labels.py passes (extend tests included).",
   "phase": "B",
   "evidence_old": "tests/test_labels.py passes; evals/cases.jsonl has 160 labeled runs; any-failure kappa 0.983 in results/label-agreement.json; 6 adjudicated."
  },
@@ -67,8 +67,8 @@
    ".venv/bin/python -m pytest tests/test_realeval.py",
    ".venv/bin/tracefault readme --check"
   ],
-  "passes": false,
-  "evidence": "tests/test_realeval.py passes; README 'Results on real traces' shows precision and recall with Wilson intervals next to the scripted table, with three example traces; readme --check green.",
+  "passes": true,
+  "evidence": "results/real-eval.json holds tuned_on_half: two folds, split seed 5, thresholds tuned per detector by F1 on one half and scored on the other, pooled. README labels block has the summary sentence, docs/results.md the full table. tests/test_realeval.py passes. readme --check green.",
   "phase": "B",
   "evidence_old": "tests/test_realeval.py passes; README 'Results on real traces' shows precision and recall with Wilson intervals next to the scripted table, with three example traces; readme --check green."
  },

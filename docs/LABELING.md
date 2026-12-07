@@ -25,3 +25,9 @@ Notes:
 - Some limits are not given. When there is no limit, you cannot call `context_overflow`, `budget_exhaustion` or `timeout` from
   the numbers. You may still call them from the text, for example an error that says the context window was exceeded.
 - Output: one JSON object per run, `{"id": "R001", "labels": ["timeout"], "note": "short reason"}`. Labels is an empty list for a clean run.
+
+## Adding labels later
+
+`tracefault label-prep --extend --record 40 --public 40 --seed 12 --out DIR` draws only runs that are not in `evals/cases.jsonl`, numbers them on from the last case and writes `evals/sample-ext.json`. Give each labeler a private copy of this rubric and the batches. Then `tracefault label-merge --extend --a A.jsonl --b B.jsonl --adjudicated J.jsonl` adds the new cases and measures agreement on all of them. Run `tracefault evalreal` and `tracefault readme` afterwards.
+
+The 80 runs added on 2026-12-07 were labeled by three fresh subagents that had only the rubric and the reading sheets, each in its own folder.

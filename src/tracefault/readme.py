@@ -76,6 +76,57 @@ def _cell(r: dict[str, Any]) -> str:
     return "none" if r["n"] == 0 else _ci(r)
 
 
+def _half_table(ev: dict[str, Any]) -> list[str]:
+    """Held-out scores when each detector's thresholds are tuned on one half of the labels and scored on the other."""
+    h = ev["tuned_on_half"]
+    out = [
+        f"Tuned on half, scored on the other half (two folds, split seed {h['seed']}, pooled so that every run is "
+        "scored once by thresholds that never saw it). The default columns use the thresholds tuned on synthetic "
+        "traces and score all runs.",
+        "",
+        "| Detector | Labeled positives | Default: precision | Default: recall | Tuned: precision | Tuned: recall "
+        "| Thresholds chosen, fold 1 / fold 2 |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for k, label in LABELS.items():
+        d, t = ev["all"]["by_type"][k], h["heldout"]["by_type"][k]
+        ths = [
+            ", ".join(f"{n.split('.')[1]} {v}" for n, v in f["thresholds"][k].items()) or "none"
+            for f in h["folds"]
+        ]
+        out.append(
+            f"| {label} | {t['positives']} | {_cell(d['precision'])} | {_cell(d['recall'])} | "
+            f"{_cell(t['precision'])} | {_cell(t['recall'])} | {ths[0]} / {ths[1]} |"
+        )
+    return out
+
+
+def _half_summary(ev: dict[str, Any]) -> str:
+    """One sentence for the README: which detectors moved when tuned on half of the labels."""
+    h = ev["tuned_on_half"]["heldout"]["by_type"]
+    moved = []
+    for k, label in LABELS.items():
+        d, t = ev["all"]["by_type"][k], h[k]
+        p0, p1, r0, r1 = d["precision"], t["precision"], d["recall"], t["recall"]
+        if (
+            p0["n"]
+            and p1["n"]
+            and r0["n"]
+            and r1["n"]
+            and (p0["k"], p0["n"], r0["k"]) != (p1["k"], p1["n"], r1["k"])
+        ):
+            moved.append(
+                f"{label} (precision {100 * p0['rate']:.0f}% to {100 * p1['rate']:.0f}%, "
+                f"recall {100 * r0['rate']:.0f}% to {100 * r1['rate']:.0f}%)"
+            )
+    body = " and ".join(moved) if moved else "none"
+    return (
+        "Tuning each detector's thresholds on half of the labels and scoring the other half (two folds, pooled) "
+        f"changed these detectors: {body}. The rest did not change. Full table with intervals and the chosen "
+        "thresholds: [results page](docs/results.md)."
+    )
+
+
 def real_blocks(root: Path) -> dict[str, str]:
     """Blocks for the real-model lane, the labels, the outside check and the quality table."""
     ev = _load(root, REAL)
@@ -127,8 +178,11 @@ def real_blocks(root: Path) -> dict[str, str]:
             f"By lane: recorded {_ci(ev['record']['clean_flagged'])}, public {_ci(ev['public']['clean_flagged'])}. "
             "The all-lane figure depends on the sample mix, so read the lanes separately. "
             f"Failing runs flagged: {_ci(ev['all']['faulty_flagged'])}.",
+            "",
+            _half_summary(ev),
         ]
     )
+    halves = "\n".join(_half_table(ev))
 
     oc = ev["outside_check"]
     outside = "\n".join(
@@ -232,6 +286,7 @@ def real_blocks(root: Path) -> dict[str, str]:
         "qareal": qareal,
         "realhead": realhead,
         "labels": labels,
+        "halves": halves,
         "outside": outside,
         "embed": embed,
         "span": span,
@@ -367,7 +422,11 @@ def results_page(gen: dict[str, str]) -> str:
             "",
             "## Agreement with blind labels",
             "",
-            gen["labels"],
+            gen["labels"].replace("(docs/results.md)", "(#tuned-on-half-scored-on-the-other-half)"),
+            "",
+            "## Tuned on half, scored on the other half",
+            "",
+            gen["halves"],
             "",
             "## Outside check",
             "",

@@ -97,3 +97,58 @@ def test_outside_check_counts_resolved_by_flag():
     assert r["unflagged"]["resolved"]["k"] == 1 and r["unflagged"]["resolved"]["n"] == 1
     assert r["exit_context"]["runs"] == 1 and r["exit_context"]["detector_fired"] == 0
     assert AGENT
+
+
+def _repeat_trace(times):
+    b = B()
+    for _ in range(times):
+        b.tool("get_weather", args='{"id": 1}')
+    return b.build()
+
+
+def _half_set(n=10):
+    """Runs that repeat a call 3 times are clean (default rule over-fires). Runs that repeat 6 times are stuck."""
+    traces, cases = {}, []
+    for i in range(n):
+        for kind, times, labels in (("ok", 3, []), ("stuck", 6, ["repeated_calls"])):
+            tid = f"{kind}{i}"
+            traces[tid] = _repeat_trace(times)
+            cases.append({"id": tid, "trace_id": tid, "source": "record:m" if i % 2 else "public:x", "labels": labels})
+    return traces, cases
+
+
+def test_split_halves_is_seeded_disjoint_and_balanced_by_source():
+    _, cases = _half_set()
+    a, b = realeval.split_halves(cases, seed=5)
+    assert {c["id"] for c in a}.isdisjoint({c["id"] for c in b})
+    assert len(a) + len(b) == len(cases)
+    assert (a, b) == realeval.split_halves(cases, seed=5)
+    assert (a, b) != realeval.split_halves(cases, seed=6)
+    for src in ("record", "public"):
+        na = sum(c["source"].startswith(src) for c in a)
+        nb = sum(c["source"].startswith(src) for c in b)
+        assert abs(na - nb) <= 1
+
+
+def test_tune_half_learns_a_stricter_threshold_and_scores_only_unseen_cases():
+    traces, cases = _half_set()
+    th = load_thresholds()
+    assert th["repeated_calls.min_repeats"] == 3
+    r = realeval.tune_half(traces, cases, th, seed=5)
+    chosen = [f["thresholds"]["repeated_calls"]["repeated_calls.min_repeats"] for f in r["folds"]]
+    assert all(v > 3 for v in chosen)
+    held = r["heldout"]["by_type"]["repeated_calls"]
+    default = realeval.score(traces, cases, th)["by_type"]["repeated_calls"]
+    assert held["fp"] < default["fp"] and held["fn"] == 0
+    for k in DETECTORS:  # every case is scored exactly once, by thresholds that never saw it
+        c = r["heldout"]["by_type"][k]
+        assert c["tp"] + c["fp"] + c["fn"] + c["tn"] == len(cases)
+
+
+def test_tune_half_keeps_the_default_when_a_detector_has_nothing_to_learn_from():
+    traces, cases = _half_set()
+    th = load_thresholds()
+    r = realeval.tune_half(traces, cases, th, seed=5)
+    for f in r["folds"]:
+        assert f["thresholds"]["timeout"] == {"timeout.ratio": th["timeout.ratio"]}
+        assert f["thresholds"]["unknown_tool"] == {}

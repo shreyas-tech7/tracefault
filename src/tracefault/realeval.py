@@ -7,7 +7,9 @@ as "fires or not" against "label has this type or not". No label means a clean r
 
 from __future__ import annotations
 
+import itertools
 import json
+import random
 from pathlib import Path
 from typing import Any
 
@@ -148,3 +150,87 @@ def outside_check(traces: list[Trace], th: dict[str, Any]) -> dict[str, Any]:
             if any(DETECTORS[k](t, th) for t in traces)
         },
     }
+
+
+# Candidate values for each threshold. The first value tried is always the one in use.
+GRID: dict[str, list[float]] = {
+    "budget_exhaustion.ratio": [0.5, 0.7, 0.85, 1.0],
+    "context_overflow.drop_ratio": [0.3, 0.45, 0.6, 0.75],
+    "context_overflow.near_ratio": [0.7, 0.8, 0.85, 0.9, 0.95],
+    "repeated_calls.min_repeats": [2, 3, 4, 5, 6, 8],
+    "timeout.ratio": [0.5, 0.8, 1.0, 1.5],
+    "tool_error_loop.min_errors": [2, 3, 4, 5, 6],
+    "wrong_tool.min_offtask": [1, 2, 3, 4],
+}
+
+
+def split_halves(cases: list[dict[str, Any]], seed: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Cut the labeled cases into two halves with a fixed seed, so each source is split evenly."""
+    rng = random.Random(seed)  # noqa: S311  seeded on purpose, reproducible split
+    a: list[dict[str, Any]] = []
+    b: list[dict[str, Any]] = []
+    for src in sorted({c["source"].split(":")[0] for c in cases}):
+        rows = sorted((c for c in cases if c["source"].split(":")[0] == src), key=lambda c: c["id"])
+        rng.shuffle(rows)
+        small = len(rows) // 2
+        # the odd case out goes to whichever half is smaller so far
+        first, second = (a, b) if len(a) <= len(b) else (b, a)
+        first.extend(rows[: len(rows) - small])
+        second.extend(rows[len(rows) - small :])
+    return a, b
+
+
+def _f1(tp: int, fp: int, fn: int) -> float:
+    return 2 * tp / (2 * tp + fp + fn) if tp else 0.0
+
+
+def _tune_one(
+    traces: dict[str, Trace], train: list[dict[str, Any]], kind: str, th: dict[str, Any]
+) -> dict[str, Any]:
+    """Pick the thresholds of one detector by F1 on the training cases. Ties keep the value in use."""
+    keys = [k for k in GRID if k.startswith(kind + ".")]
+    if not keys:
+        return {}
+    start = tuple(th[k] for k in keys)
+    options = [start] + [c for c in itertools.product(*(GRID[k] for k in keys)) if c != start]
+    best, best_f1 = start, -1.0
+    for combo in options:
+        t2 = th | dict(zip(keys, combo, strict=True))
+        tp = fp = fn = 0
+        for c in train:
+            hit, lab = bool(DETECTORS[kind](traces[c["trace_id"]], t2)), kind in c["labels"]
+            tp += hit and lab
+            fp += hit and not lab
+            fn += lab and not hit
+        f1 = _f1(tp, fp, fn)
+        if f1 > best_f1:
+            best, best_f1 = combo, f1
+    return dict(zip(keys, best, strict=True))
+
+
+def tune_half(
+    traces: dict[str, Trace], cases: list[dict[str, Any]], th: dict[str, Any], seed: int = 5
+) -> dict[str, Any]:
+    """Two-fold check on real traces: tune each detector on one half, score it on the other, swap, pool.
+
+    Every case is scored once, by thresholds that were chosen without looking at it.
+    """
+    halves = split_halves(cases, seed)
+    counts = {k: dict.fromkeys(("tp", "fp", "fn", "tn"), 0) for k in TYPES}
+    folds = []
+    for train, test in (halves, halves[::-1]):
+        chosen = {k: _tune_one(traces, train, k, th) for k in TYPES}
+        for k in TYPES:
+            t2 = th | chosen[k]
+            for c in test:
+                hit, lab = bool(DETECTORS[k](traces[c["trace_id"]], t2)), k in c["labels"]
+                counts[k]["tp" if hit and lab else "fp" if hit else "fn" if lab else "tn"] += 1
+        folds.append({"train": len(train), "test": len(test), "thresholds": chosen})
+    by_type = {}
+    for k, v in counts.items():
+        by_type[k] = v | {
+            "positives": v["tp"] + v["fn"],
+            "precision": rate(v["tp"], v["tp"] + v["fp"]),
+            "recall": rate(v["tp"], v["tp"] + v["fn"]),
+        }
+    return {"seed": seed, "folds": folds, "heldout": {"n": len(cases), "by_type": by_type}}

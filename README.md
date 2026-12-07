@@ -71,20 +71,22 @@ Two lanes, kept apart. The **record lane** is tasks run by real models through a
 ### How well do the detectors agree with careful readers?
 
 <!-- gen:labels -->
-Two labelers read 160 real runs (80 recorded, 80 public) without seeing any detector output, then an adjudicator settled the 6 runs they disagreed on. Any-failure kappa 0.98, exact label-set agreement 96.2%. Both labelers are the same model, so their errors are correlated and the agreement is optimistic. Labelers saw each run's harness exit status (for public runs this includes `exit_context`) but never the dataset's resolved flag. Labels are in `evals/cases.jsonl`, results in `results/real-eval.json`, agreement in `results/label-agreement.json`. Run of 2026-12-04.
+Two labelers read 240 real runs (120 recorded, 120 public) without seeing any detector output, then an adjudicator settled the 9 runs they disagreed on. Any-failure kappa 0.98, exact label-set agreement 96.2%. Both labelers are the same model, so their errors are correlated and the agreement is optimistic. Labelers saw each run's harness exit status (for public runs this includes `exit_context`) but never the dataset's resolved flag. Labels are in `evals/cases.jsonl`, results in `results/real-eval.json`, agreement in `results/label-agreement.json`. Run of 2026-12-07.
 
 | Detector | Precision vs blind labels | Recall vs blind labels | Label agreement (kappa) |
 | --- | --- | --- | --- |
-| tool error loop | 4/19 = 21.1% (8.5 to 43.3) | 4/7 = 57.1% (25.0 to 84.2) | 0.85 |
-| identical repeated calls | 12/29 = 41.4% (25.5 to 59.3) | 12/12 = 100.0% (75.7 to 100.0) | 0.90 |
-| context overflow | none | 0/24 = 0.0% (0.0 to 13.8) | 1.00 |
+| tool error loop | 7/28 = 25.0% (12.7 to 43.4) | 7/15 = 46.7% (24.8 to 69.9) | 0.82 |
+| identical repeated calls | 13/47 = 27.7% (16.9 to 41.8) | 13/13 = 100.0% (77.2 to 100.0) | 0.91 |
+| context overflow | none | 0/31 = 0.0% (0.0 to 11.0) | 1.00 |
 | wrong tool for the task | none | none | 1.00 |
-| timeout | 10/11 = 90.9% (62.3 to 98.4) | 10/12 = 83.3% (55.2 to 95.3) | 1.00 |
-| budget exhaustion | 0/4 = 0.0% (0.0 to 49.0) | none | 1.00 |
-| call to a tool that does not exist | 0/12 = 0.0% (0.0 to 24.3) | none | 0.00 |
+| timeout | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | 1.00 |
+| budget exhaustion | 0/5 = 0.0% (0.0 to 43.4) | none | 1.00 |
+| call to a tool that does not exist | 0/20 = 0.0% (0.0 to 16.1) | none | 0.00 |
 | handoff drops a required field | none | none | 1.00 |
 
-Clean runs flagged by any detector, all lanes: 16/120 = 13.3% (8.4 to 20.6). By lane: recorded 0/68 = 0.0% (0.0 to 5.3), public 16/52 = 30.8% (19.9 to 44.3). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 35/40 = 87.5% (73.9 to 94.5).
+Clean runs flagged by any detector, all lanes: 31/180 = 17.2% (12.4 to 23.4). By lane: recorded 0/98 = 0.0% (0.0 to 3.8), public 31/82 = 37.8% (28.1 to 48.6). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 54/60 = 90.0% (79.9 to 95.3).
+
+Tuning each detector's thresholds on half of the labels and scoring the other half (two folds, pooled) changed these detectors: tool error loop (precision 25% to 24%, recall 47% to 33%) and identical repeated calls (precision 28% to 64%, recall 100% to 69%). The rest did not change. Full table with intervals and the chosen thresholds: [results page](docs/results.md).
 <!-- /gen:labels -->
 
 On real traces the detectors raise far more false alarms than the scripted checks below show, and the clean-run line above is the number to compare.

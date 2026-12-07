@@ -241,16 +241,15 @@ def cmd_label_prep(a: argparse.Namespace) -> int:
         return ERROR
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    write_json(
-        root / "evals" / ("sample-ext.json" if a.extend else "sample.json"), {"seed": a.seed, "rows": rows}
-    )
+    sample_name = "sample-ext.json" if a.extend else "sample.json"
+    write_json(root / "evals" / sample_name, {"seed": a.seed, "rows": rows})
     for i in range(0, len(rows), a.chunk):
         text = "\n".join(
             label.render((rec | pub)[r["trace_id"]], r["case_id"]) for r in rows[i : i + a.chunk]
         )
         (out / f"batch-{i // a.chunk + 1}.txt").write_text(text)
     print(
-        f"wrote {len(rows)} runs in {-(-len(rows) // a.chunk)} batches to {out}; sample in evals/sample.json"
+        f"wrote {len(rows)} runs in {-(-len(rows) // a.chunk)} batches to {out}; sample in evals/{sample_name}"
     )
     return OK
 
@@ -302,6 +301,7 @@ def cmd_evalreal(a: argparse.Namespace) -> int:
             "all": realeval.score(traces, cases, th),
             "record": realeval.score(traces, cases, th, "record"),
             "public": realeval.score(traces, cases, th, "public"),
+            "tuned_on_half": realeval.tune_half(traces, cases, th),
         }
     except (InputError, KeyError, OSError) as e:
         print(f"tracefault: error: {clean(e)}", file=sys.stderr)
