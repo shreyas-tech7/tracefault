@@ -1,7 +1,19 @@
 Session: running since 2026-12-07T14:29Z
 # v2 progress
 
-Branch: `claude/tracefault-v0-2-upgrade-0tgiv0`. Draft pull request: number 4.
+## Phases
+
+| Phase | Name | State | Date |
+| --- | --- | --- | --- |
+| A | Real numbers (S01, P01, P02) | done | 2026-12-07 |
+| B | Depth and outside check (S02, P03 to P06) | in progress | 2026-12-07 |
+| C | Ship (P07 to P10, S03 to S10) | not started | |
+| D | Prove and polish (P11, S11, S12) | not started | |
+
+The newer prompt renumbered the P items and raised some bars (P02 at least 300 runs, P03 at least 200 labels), so `feature_list.json` was remapped on 2026-12-07. See DECISIONS.md.
+
+
+Branch: `upgrade/v2` (it holds the merged older run from `claude/tracefault-v0-2-upgrade-0tgiv0`).
 
 ## Done (every item verified with a command, see `feature_list.json`)
 - P01 to P08 and S01 to S12.

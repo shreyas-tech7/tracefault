@@ -54,3 +54,10 @@ Not changed: trace ids still hash model and task id only, because changing them 
 - 2026-12-05: P01's step `tracefault scan --replay check` names a flag that never existed. The real replay check is `tests/test_record_replay.py`, which replays every shard from the committed cache and compares span for span. It passes. The step text stays as written, because the feature list allows only `passes` changes.
 - 2026-12-05: S10 now links agentbook and calibra-eval. Both repos are scheduled in the same lab run under the owner's account, so the links are expected to resolve. The link checker skips GitHub links, so HUMAN_STEPS keeps a step to click them.
 - 2026-12-05: `results/quality.json` was measured again after the new test (221 tests). Coverage and mutation numbers did not change.
+
+## Session of 2026-12-07
+
+- 2026-12-07: `upgrade/v2` did not exist on the remote. It was created from `main` and the older run on `claude/tracefault-v0-2-upgrade-0tgiv0` was merged in, as section 2 step 3 says. Pull request 4 (that branch) stays open as a draft and will be superseded.
+- 2026-12-07: The newer prompt renumbered the P items (P05 embeddings, P06 baseline and multi-fault, P07 live mode, P08 importers, P09 Action, P10 browser demo, P11 red team). The feature list was remapped. Items whose evidence still meets the new bar keep `passes: true`. P03 (160 of 200 labels), P04 (no tune-on-half split yet), P07, P08, P11 and S10 (new stack section) are false.
+- 2026-12-07: Plan said 200 tasks per model. The recorded run has 150 tasks per model, 300 real traces from two families (qwen2.5:3b, llama3.2:3b). Kept, because a new run would change every README number for no change in what it shows. P01 asks only for a committed, converter-loadable real set.
+- 2026-12-07: P01 step 3 named a flag that never existed. It now runs the real replay command. Passes.
