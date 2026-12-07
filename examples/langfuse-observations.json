@@ -1,0 +1,185 @@
+{
+ "data": [
+  {
+   "id": "a0",
+   "traceId": "7f1e3c0a9b2d4e5f8a6b1c2d3e4f5a6b",
+   "type": "AGENT",
+   "name": "support-agent",
+   "startTime": "2026-12-01T10:00:00.000Z",
+   "endTime": "2026-12-01T10:00:21.000Z",
+   "parentObservationId": null,
+   "level": "DEFAULT",
+   "statusMessage": null,
+   "environment": "default",
+   "input": "Where is order 1234?",
+   "output": null
+  },
+  {
+   "id": "a1",
+   "traceId": "7f1e3c0a9b2d4e5f8a6b1c2d3e4f5a6b",
+   "type": "GENERATION",
+   "name": "plan",
+   "startTime": "2026-12-01T10:00:00.500Z",
+   "endTime": "2026-12-01T10:00:02.000Z",
+   "parentObservationId": "a0",
+   "level": "DEFAULT",
+   "statusMessage": null,
+   "environment": "default",
+   "input": "Where is order 1234?",
+   "output": "I will call get_order.",
+   "model": "llama3.2:3b",
+   "usageDetails": {
+    "input": 812,
+    "output": 64,
+    "total": 876
+   }
+  },
+  {
+   "id": "a2",
+   "traceId": "7f1e3c0a9b2d4e5f8a6b1c2d3e4f5a6b",
+   "type": "TOOL",
+   "name": "get_order",
+   "startTime": "2026-12-01T10:00:03.000Z",
+   "endTime": "2026-12-01T10:00:05.000Z",
+   "parentObservationId": "a0",
+   "level": "ERROR",
+   "statusMessage": "503 upstream error",
+   "environment": "default",
+   "input": "{\"order_id\": 1234}",
+   "output": null
+  },
+  {
+   "id": "a3",
+   "traceId": "7f1e3c0a9b2d4e5f8a6b1c2d3e4f5a6b",
+   "type": "TOOL",
+   "name": "get_order",
+   "startTime": "2026-12-01T10:00:07.000Z",
+   "endTime": "2026-12-01T10:00:09.000Z",
+   "parentObservationId": "a0",
+   "level": "ERROR",
+   "statusMessage": "503 upstream error",
+   "environment": "default",
+   "input": "{\"order_id\": 1234}",
+   "output": null
+  },
+  {
+   "id": "a4",
+   "traceId": "7f1e3c0a9b2d4e5f8a6b1c2d3e4f5a6b",
+   "type": "TOOL",
+   "name": "get_order",
+   "startTime": "2026-12-01T10:00:11.000Z",
+   "endTime": "2026-12-01T10:00:13.000Z",
+   "parentObservationId": "a0",
+   "level": "ERROR",
+   "statusMessage": "503 upstream error",
+   "environment": "default",
+   "input": "{\"order_id\": 1234}",
+   "output": null
+  },
+  {
+   "id": "a5",
+   "traceId": "7f1e3c0a9b2d4e5f8a6b1c2d3e4f5a6b",
+   "type": "TOOL",
+   "name": "get_order",
+   "startTime": "2026-12-01T10:00:15.000Z",
+   "endTime": "2026-12-01T10:00:17.000Z",
+   "parentObservationId": "a0",
+   "level": "ERROR",
+   "statusMessage": "503 upstream error",
+   "environment": "default",
+   "input": "{\"order_id\": 1234}",
+   "output": null
+  },
+  {
+   "id": "a6",
+   "traceId": "7f1e3c0a9b2d4e5f8a6b1c2d3e4f5a6b",
+   "type": "GENERATION",
+   "name": "answer",
+   "startTime": "2026-12-01T10:00:19.000Z",
+   "endTime": "2026-12-01T10:00:21.000Z",
+   "parentObservationId": "a0",
+   "level": "DEFAULT",
+   "statusMessage": null,
+   "environment": "default",
+   "input": null,
+   "output": "Sorry, I could not look that up.",
+   "model": "llama3.2:3b",
+   "usageDetails": {
+    "input": 1210,
+    "output": 40,
+    "total": 1250
+   }
+  },
+  {
+   "id": "b0",
+   "traceId": "1a2b3c4d5e6f40718293a4b5c6d7e8f9",
+   "type": "AGENT",
+   "name": "support-agent",
+   "startTime": "2026-12-01T10:05:00.000Z",
+   "endTime": "2026-12-01T10:05:06.000Z",
+   "parentObservationId": null,
+   "level": "DEFAULT",
+   "statusMessage": null,
+   "environment": "default",
+   "input": "Opening hours?",
+   "output": null
+  },
+  {
+   "id": "b1",
+   "traceId": "1a2b3c4d5e6f40718293a4b5c6d7e8f9",
+   "type": "GENERATION",
+   "name": "plan",
+   "startTime": "2026-12-01T10:05:00.500Z",
+   "endTime": "2026-12-01T10:05:02.000Z",
+   "parentObservationId": "b0",
+   "level": "DEFAULT",
+   "statusMessage": null,
+   "environment": "default",
+   "input": null,
+   "output": "Call get_hours.",
+   "model": "llama3.2:3b",
+   "usageDetails": {
+    "input": 700,
+    "output": 30,
+    "total": 730
+   }
+  },
+  {
+   "id": "b2",
+   "traceId": "1a2b3c4d5e6f40718293a4b5c6d7e8f9",
+   "type": "TOOL",
+   "name": "get_hours",
+   "startTime": "2026-12-01T10:05:02.100Z",
+   "endTime": "2026-12-01T10:05:02.600Z",
+   "parentObservationId": "b0",
+   "level": "DEFAULT",
+   "statusMessage": null,
+   "environment": "default",
+   "input": "{}",
+   "output": "{\"open\": \"9-5\"}"
+  },
+  {
+   "id": "b3",
+   "traceId": "1a2b3c4d5e6f40718293a4b5c6d7e8f9",
+   "type": "GENERATION",
+   "name": "answer",
+   "startTime": "2026-12-01T10:05:03.000Z",
+   "endTime": "2026-12-01T10:05:05.000Z",
+   "parentObservationId": "b0",
+   "level": "DEFAULT",
+   "statusMessage": null,
+   "environment": "default",
+   "input": null,
+   "output": "We are open 9 to 5.",
+   "model": "llama3.2:3b",
+   "usageDetails": {
+    "input": 760,
+    "output": 25,
+    "total": 785
+   }
+  }
+ ],
+ "meta": {
+  "cursor": null
+ }
+}

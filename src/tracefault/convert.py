@@ -1,5 +1,7 @@
 """Read and write the two input formats.
 
+0. Exports of Langfuse and Arize Phoenix are read by `importers.py` (`--format langfuse` or `phoenix`,
+   or detected when the format is `auto`).
 1. OTLP JSON: the JSON form of an OpenTelemetry trace export (`resourceSpans`), with
    GenAI attributes such as `gen_ai.operation.name` and `gen_ai.usage.input_tokens`.
    A file can hold one export document, or one document per line (the collector file
@@ -11,8 +13,10 @@ Traces are untrusted input. Bad input raises `InputError` with the file and line
 
 from __future__ import annotations
 
+import gzip
 import json
 import math
+import zlib
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -54,7 +58,7 @@ def _text(v: Any) -> str:
 def _int(v: Any, where: str) -> int:
     try:
         n = int(v)
-    except (TypeError, ValueError) as e:
+    except (TypeError, ValueError, OverflowError) as e:
         raise InputError(f"{where}: not a whole number: {_text(v)[:60]!r}") from e
     if n < 0:
         raise InputError(f"{where}: negative number {n}")
@@ -76,7 +80,7 @@ def _float(v: Any, where: str) -> float:
 # OTLP attribute values ------------------------------------------------------
 
 
-def _value(v: dict) -> Any:
+def _value(v: dict[str, Any]) -> Any:
     if not isinstance(v, dict):
         return v
     if "stringValue" in v:
@@ -94,7 +98,7 @@ def _value(v: dict) -> Any:
     return None
 
 
-def _otlp_value(x: Any) -> dict:
+def _otlp_value(x: Any) -> dict[str, Any]:
     if isinstance(x, bool):
         return {"boolValue": x}
     if isinstance(x, int):
@@ -122,7 +126,7 @@ def _attrs(items: Any, where: str) -> dict[str, Any]:
     return out
 
 
-def _list(x: Any, where: str) -> list:
+def _list(x: Any, where: str) -> list[Any]:
     if x is None:
         return []
     if not isinstance(x, list):
@@ -141,7 +145,7 @@ def _span(**kw: Any) -> Span:
     return Span(**kw)
 
 
-def spans_from_otlp(doc: dict, where: str = "otlp") -> list[Span]:
+def spans_from_otlp(doc: dict[str, Any], where: str = "otlp") -> list[Span]:
     if not isinstance(doc, dict) or not isinstance(doc.get("resourceSpans"), list):
         raise InputError(f"{where}: no resourceSpans list")
     spans = []
@@ -185,7 +189,7 @@ def spans_from_otlp(doc: dict, where: str = "otlp") -> list[Span]:
     return spans
 
 
-def span_from_jsonl(obj: dict, where: str) -> Span:
+def span_from_jsonl(obj: dict[str, Any], where: str) -> Span:
     if not isinstance(obj, dict):
         raise InputError(f"{where}: not an object")
     for k in ("trace_id", "span_id", "start", "end"):
@@ -216,24 +220,30 @@ def span_from_jsonl(obj: dict, where: str) -> Span:
 
 
 def group(spans: list[Span]) -> list[Trace]:
-    by = defaultdict(list)
+    by: dict[str, list[Span]] = defaultdict(list)
     for s in spans:
         by[s.trace_id].append(s)
     return [Trace(tid, ss) for tid, ss in by.items()]
 
 
 def parse_text(text: str, where: str = "input", fmt: str = "auto") -> list[Trace]:
-    """Parse the text of one trace file. `fmt` is `auto`, `otlp` or `jsonl`."""
+    """Parse the text of one trace file. `fmt` is `auto`, `otlp`, `jsonl`, `langfuse` or `phoenix`."""
+    from . import importers
+
     stripped = text.strip()
     if not stripped:
         return []
-    if fmt in ("auto", "otlp"):
+    named = fmt in ("langfuse", "phoenix")
+    if fmt in ("auto", "otlp") or named:
         try:
             doc = json.loads(stripped)
         except (ValueError, RecursionError):
             doc = None
-        if isinstance(doc, dict) and "resourceSpans" in doc:
+        if fmt != "jsonl" and isinstance(doc, dict) and "resourceSpans" in doc and not named:
             return group(spans_from_otlp(doc, where))
+        kind = fmt if named else (importers.sniff(doc) if fmt == "auto" else None)
+        if kind and doc is not None:
+            return group(importers.spans_from_export(doc, kind, where))
         if fmt == "otlp" and doc is None and "\n" not in stripped:
             raise InputError(f"{where}: not valid JSON")
     spans = []
@@ -245,8 +255,11 @@ def parse_text(text: str, where: str = "input", fmt: str = "auto") -> list[Trace
             obj = json.loads(line)
         except (ValueError, RecursionError) as e:
             raise InputError(f"{w}: not valid JSON") from e
-        if isinstance(obj, dict) and "resourceSpans" in obj:
+        kind = fmt if named else (importers.sniff(obj) if fmt == "auto" else None)
+        if isinstance(obj, dict) and "resourceSpans" in obj and not named:
             spans += spans_from_otlp(obj, w)
+        elif kind:
+            spans += importers.spans_from_export(obj, kind, w)
         elif fmt == "otlp":
             raise InputError(f"{w}: no resourceSpans list")
         else:
@@ -259,8 +272,14 @@ def load(path: str | Path, fmt: str = "auto") -> list[Trace]:
     try:
         if p.stat().st_size > MAX_BYTES:
             raise InputError(f"{p}: larger than {MAX_BYTES // 2**20} MB")
-        text = p.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as e:
+        if p.suffix == ".gz":
+            with gzip.open(p, "rt", encoding="utf-8") as f:
+                text = f.read(MAX_BYTES + 1)  # cap the decompressed size too
+            if len(text) > MAX_BYTES:
+                raise InputError(f"{p}: more than {MAX_BYTES // 2**20} MB after decompression")
+        else:
+            text = p.read_text(encoding="utf-8")
+    except (OSError, EOFError, UnicodeDecodeError, zlib.error) as e:
         raise InputError(f"{p}: cannot read ({e.__class__.__name__})") from e
     return parse_text(text, str(p), fmt)
 
@@ -268,7 +287,7 @@ def load(path: str | Path, fmt: str = "auto") -> list[Trace]:
 # Writers ---------------------------------------------------------------------
 
 
-def to_otlp(traces: list[Trace]) -> dict:
+def to_otlp(traces: list[Trace]) -> dict[str, Any]:
     out = []
     for t in traces:
         for s in t.spans:

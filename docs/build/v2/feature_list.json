@@ -1,0 +1,271 @@
+[
+ {
+  "id": "S01",
+  "area": "real",
+  "description": "Record workflow ran on two model families; README headline uses real-model numbers with intervals; scripted numbers in own table.",
+  "steps": [
+   "tracefault readme --check"
+  ],
+  "passes": true,
+  "evidence": "Record workflow ran on qwen2.5:3b and llama3.2:3b; README leads with real-model numbers and intervals; scripted numbers sit in 'Scripted harness checks'.",
+  "phase": "A"
+ },
+ {
+  "id": "P01",
+  "area": "record",
+  "description": "Seeded ReAct agent + in-process fake tool server + record/replay cache + OTel export; record workflow ran on qwen and llama; gzipped traces committed; converter loads them.",
+  "steps": [
+   ".venv/bin/python -m pytest tests/test_agent.py tests/test_record.py",
+   "ls results/record/*/traces*.jsonl.gz",
+   "rm -rf /tmp/rp && .venv/bin/tracefault record --mode replay --request record/request.json --model qwen2.5:3b --cache results/record/r3-persistent-2026-12-04/cache-qwen2-5-3b.jsonl.gz --out /tmp/rp"
+  ],
+  "passes": true,
+  "evidence": "tests/test_agent.py, test_record.py, test_record_replay.py pass; two traces files committed under results/record/r3-persistent-2026-12-04; replay of qwen shard 0 reproduced 30 traces (scripts/make_demo_svg.py).",
+  "phase": "A"
+ },
+ {
+  "id": "P02",
+  "area": "public",
+  "description": "Converter for a public trajectory dataset, seeded sample >=200 runs, license and revision in docs/DATA.md.",
+  "steps": [
+   ".venv/bin/python -m pytest tests/test_public.py",
+   "grep -q License docs/DATA.md"
+  ],
+  "passes": true,
+  "evidence": "tests/test_public.py passes; data/public/sample.jsonl.gz holds 300 runs; license and revision in docs/DATA.md.",
+  "phase": "A"
+ },
+ {
+  "id": "S02",
+  "area": "outside",
+  "description": "README Outside check section comparing a number with a reference this repo did not make.",
+  "steps": [
+   "grep -n 'Outside check' README.md"
+  ],
+  "passes": true,
+  "evidence": "README 'Do flagged runs fail more often?' compares flagged and unflagged runs with the dataset's resolved flag: 7.6% against 30.1%.",
+  "phase": "B"
+ },
+ {
+  "id": "P03",
+  "area": "labels",
+  "description": "Two blind labeler subagents label >=200 runs across both sets with the eight failure types, no detector output; Cohen's kappa; third subagent settles disagreements; labels in evals/cases.jsonl with source.",
+  "steps": [
+   ".venv/bin/python -m pytest tests/test_labels.py",
+   "test $(wc -l < evals/cases.jsonl) -ge 200"
+  ],
+  "passes": true,
+  "evidence": "evals/cases.jsonl has 240 labeled runs (120 recorded, 120 public). Two blind labeler subagents, third settled 9 disagreements. Any-failure kappa 0.978 in results/label-agreement.json. tests/test_labels.py passes (extend tests included).",
+  "phase": "B",
+  "evidence_old": "tests/test_labels.py passes; evals/cases.jsonl has 160 labeled runs; any-failure kappa 0.983 in results/label-agreement.json; 6 adjudicated."
+ },
+ {
+  "id": "P04",
+  "area": "eval",
+  "description": "Per-detector precision and recall with intervals on real traces beside synthetic; section on why they differ with 3 example traces; thresholds tuned on half of the labeled set, scored on the other half.",
+  "steps": [
+   ".venv/bin/python -m pytest tests/test_realeval.py",
+   ".venv/bin/tracefault readme --check"
+  ],
+  "passes": true,
+  "evidence": "results/real-eval.json holds tuned_on_half: two folds, split seed 5, thresholds tuned per detector by F1 on one half and scored on the other, pooled. README labels block has the summary sentence, docs/results.md the full table. tests/test_realeval.py passes. readme --check green.",
+  "phase": "B",
+  "evidence_old": "tests/test_realeval.py passes; README 'Results on real traces' shows precision and recall with Wilson intervals next to the scripted table, with three example traces; readme --check green."
+ },
+ {
+  "id": "P05",
+  "area": "cluster",
+  "description": "Embedding clustering (FastEmbed small model in Actions) compared with signature clustering by purity on labeled runs.",
+  "steps": [
+   ".venv/bin/python -m pytest tests/test_embedcmp.py",
+   "ls results/embed*.json"
+  ],
+  "passes": true,
+  "evidence": "embed.yml ran on Actions (FastEmbed bge-small); results/embed-compare.json compares by purity; no measurable gain from embeddings on a weak test.",
+  "phase": "B"
+ },
+ {
+  "id": "P06",
+  "area": "features",
+  "description": "--baseline accepted.json, span-level scores, multi-fault synthetic traces with a detector interference table.",
+  "steps": [
+   ".venv/bin/python -m pytest tests/test_baseline.py tests/test_multifault.py"
+  ],
+  "passes": true,
+  "evidence": "tests/test_baseline.py and test_multifault.py pass; results/extras-seed2026.json holds span-level and interference tables.",
+  "phase": "B"
+ },
+ {
+  "id": "P07",
+  "phase": "C",
+  "area": "live",
+  "description": "`tracefault serve` runs an OTLP HTTP receiver, scores traces as they finish, writes findings to JSONL. A workflow job runs a stock OpenTelemetry Collector container that forwards committed traces to it and checks findings match file mode.",
+  "steps": [
+   ".venv/bin/python -m pytest tests/test_serve.py",
+   "actionlint .github/workflows/collector.yml"
+  ],
+  "passes": true,
+  "evidence": "Collector 0.116.0 release binary to tracefault serve on the committed real traces: 300 traces, 78 findings, match true (results/live-check.json)"
+ },
+ {
+  "id": "P08",
+  "phase": "C",
+  "area": "import",
+  "description": "Importers for Langfuse and Arize Phoenix export formats, tested on sample exports built from their public docs.",
+  "steps": [
+   ".venv/bin/python -m pytest tests/test_import.py"
+  ],
+  "passes": true,
+  "evidence": "tests/test_import.py passes on invented Langfuse and Phoenix samples, with fuzz tests"
+ },
+ {
+  "id": "P09",
+  "area": "action",
+  "description": "Composite action.yml + workflow using it on committed traces, writes job summary.",
+  "steps": [
+   "actionlint",
+   "test -f action.yml"
+  ],
+  "passes": true,
+  "evidence": "action.yml, tests/test_action.py pass, actionlint clean, .github/workflows/scan-record.yml uses './' on the committed traces. Its first run happens on the pull request.",
+  "phase": "C"
+ },
+ {
+  "id": "P10",
+  "area": "demo",
+  "description": "Pyodide demo on Pages: sample picker and file drop, report renders.",
+  "steps": [
+   ".venv/bin/python -m pytest tests/test_demo.py",
+   "ls docs/demo/index.html"
+  ],
+  "passes": true,
+  "evidence": "docs/demo/index.html runs Pyodide (self-hosted from npm). Tested in headless Chromium with all three samples, a dropped file, a malformed file and a hostile trace name. The report renders in a sandboxed iframe. Deployed on Pages only after merge.",
+  "phase": "C"
+ },
+ {
+  "id": "S03",
+  "area": "beforeafter",
+  "description": "BASELINE.md and README before/after table.",
+  "steps": [
+   "tracefault readme --check"
+  ],
+  "passes": true,
+  "evidence": "docs/build/v2/BASELINE.md and README 'Before and after' table generated from results/quality.json.",
+  "phase": "C"
+ },
+ {
+  "id": "S04",
+  "area": "package",
+  "description": "Version 0.2.0, build+twine check, CI wheel smoke test, release.yml with PUBLISH_PYPI gate.",
+  "steps": [
+   "python -m build && twine check dist/*",
+   "actionlint"
+  ],
+  "passes": true,
+  "evidence": "version 0.2.0; python -m build and twine check pass; CI 'wheel' job installs the wheel in a fresh venv; release.yml gates PyPI on PUBLISH_PYPI.",
+  "phase": "C"
+ },
+ {
+  "id": "S05",
+  "area": "quality",
+  "description": "Coverage>=85 with floor, hypothesis tests, mutmut on detectors, mypy --strict, CodeQL, Scorecard, Dependabot, SHA pins, zizmor.",
+  "steps": [
+   ".venv/bin/mypy --strict src/",
+   "zizmor .github/workflows"
+  ],
+  "passes": true,
+  "evidence": "mypy --strict clean; coverage 91% with a floor of 85 in CI; hypothesis tests; mutation score 51 of 54 in results/mutation.json; CodeQL green on the branch; Scorecard workflow ready (runs on main); Dependabot config; actions pinned by SHA; zizmor and actionlint clean.",
+  "phase": "C"
+ },
+ {
+  "id": "S06",
+  "area": "docs",
+  "description": "mkdocs-material site via Pages workflow; DESIGN.md; RUNBOOK.md.",
+  "steps": [
+   "ls docs/mkdocs.yml docs/DESIGN.md docs/RUNBOOK.md",
+   "mkdocs build --strict -f docs/mkdocs.yml"
+  ],
+  "passes": true,
+  "evidence": "docs/mkdocs.yml builds with --strict; pages.yml builds and deploys; docs/DESIGN.md and docs/RUNBOOK.md written. Deployment happens after merge and needs Pages source set to GitHub Actions (human step 2).",
+  "phase": "C"
+ },
+ {
+  "id": "S07",
+  "area": "writeup",
+  "description": "docs/writeup.md 800-1500 words with links to results files.",
+  "steps": [
+   "wc -w docs/writeup.md"
+  ],
+  "passes": true,
+  "evidence": "docs/writeup.md is 1012 words, first person plural, every number linked to a results file.",
+  "phase": "C"
+ },
+ {
+  "id": "S08",
+  "area": "demo",
+  "description": "Terminal recording SVG/GIF made by script in scripts/, near README top.",
+  "steps": [
+   "ls scripts/make_demo*"
+  ],
+  "passes": true,
+  "evidence": "docs/demo.svg made by scripts/make_demo_svg.py from a real replay and scan, shown at the top of the README.",
+  "phase": "C"
+ },
+ {
+  "id": "S09",
+  "area": "repo",
+  "description": "Clean root, v1 files moved to docs/build/v1, issues opened or docs/ISSUES.md, SECURITY.md, CITATION.cff.",
+  "steps": [
+   "ls"
+  ],
+  "passes": true,
+  "evidence": "Root holds only allowed files plus action.yml, record/, embed/, evals/ (see DECISIONS.md); v1 notes in docs/build/v1 (frozen v1 history still holds a first name, owner decision); SECURITY.md, CITATION.cff, docs/ISSUES.md; issues 5 to 8 opened.",
+  "phase": "C"
+ },
+ {
+  "id": "S10",
+  "area": "stack",
+  "description": "README ends with 'Part of the agent reliability stack': one line each for agentqueue, toolshape, gatedmind, tracefault, calibra-eval (question each answers) with links, plus a link to the owner's GitHub profile.",
+  "steps": [
+   "grep -n \"agent reliability stack\" README.md",
+   ".venv/bin/tracefault readme --check"
+  ],
+  "passes": true,
+  "evidence": "README has the stack section with the five repos, and readme --check is clean",
+  "phase": "C"
+ },
+ {
+  "id": "P11",
+  "phase": "D",
+  "area": "redteam",
+  "description": "A fresh subagent gets only the README and writes 15 traces with failures it expects the detectors to miss. Misses reported honestly, cheap ones fixed.",
+  "steps": [
+   ".venv/bin/python -m pytest tests/test_redteam.py",
+   "ls evals/redteam*"
+  ],
+  "passes": true,
+  "evidence": "15 traces written by a fresh agent from the README alone, 13 evasive and 2 clean. First scan caught 1 of 13, three cheap fixes now catch 4 of 13. evals/redteam, docs/REDTEAM.md, tests/test_redteam.py."
+ },
+ {
+  "id": "S11",
+  "area": "study",
+  "description": "WALKTHROUGH and INTERVIEW_QA updated for v2, >=5 new answers.",
+  "steps": [
+   "grep -c '^\\*\\*[0-9]*\\.' docs/INTERVIEW_QA.md"
+  ],
+  "passes": true,
+  "evidence": "docs/WALKTHROUGH.md updated; docs/INTERVIEW_QA.md has 22 questions, 7 new.",
+  "phase": "D"
+ },
+ {
+  "id": "S12",
+  "area": "release",
+  "description": "Release check, hand-off docs, COWORK_PROMPT, PR open or text in HUMAN_STEPS.",
+  "steps": [
+   "git status"
+  ],
+  "passes": true,
+  "evidence": "Release check run: reviewer subagent (fixes applied or logged), gitleaks full history clean, pip-audit clean, ruff S, actionlint, zizmor offline, links ok, outside check subagent 10 of 10 pass. CHANGELOG, HUMAN_STEPS and COWORK_PROMPT updated, PR 9 open.",
+  "phase": "D"
+ }
+]

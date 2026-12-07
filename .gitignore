@@ -12,6 +12,11 @@ graphify-out/
 .cache/
 *.sqlite
 audit*.jsonl
+mutants/
+.hypothesis/
+.coverage
+.mypy_cache/
+_site/
 .env.*
 !.env.example
 node_modules/

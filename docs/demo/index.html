@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:">
+<title>tracefault demo</title>
+<style>
+:root { --bg:#fff; --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --accent:#0969da; --bad:#cf222e; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0d1117; --fg:#e6edf3; --muted:#9aa4ae; --line:#30363d; --accent:#6ea8ff; --bad:#ff7b72; } }
+body { background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,sans-serif; margin:0 auto; max-width:1000px; padding:24px 16px; }
+a { color:var(--accent); } p, label { color:var(--muted); }
+#drop { border:2px dashed var(--line); border-radius:8px; padding:20px; text-align:center; margin:12px 0; }
+#drop.over { border-color:var(--accent); }
+select, button { font:inherit; padding:6px 10px; }
+table { border-collapse:collapse; width:100%; font-size:14px; margin-top:12px; }
+th, td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; word-break:break-word; }
+td:nth-child(-n+3) { white-space:nowrap; }
+th { color:var(--accent); } .bad { color:var(--bad); font-weight:600; }
+code { font-family:ui-monospace,Menlo,Consolas,monospace; }
+#status { min-height:1.5em; }
+</style>
+</head>
+<body>
+<h1>tracefault demo</h1>
+<p>This runs the real detectors from the <code>tracefault</code> wheel, inside your browser, through Pyodide. Pick a sample or drop a trace file (OTLP JSON or JSON Lines, up to 5 MB). Nothing is uploaded.</p>
+<p><label for="sample">Sample: </label>
+<select id="sample" disabled></select>
+<button id="run" disabled>Scan</button></p>
+<div id="drop">Drop a trace file here, or <input type="file" id="file" accept=".json,.jsonl,.txt"></div>
+<p id="status" role="status">Loading Pyodide (about 14 MB, cached after the first visit)...</p>
+<div id="out"></div>
+<p><a href="../">Back to the docs</a></p>
+<script type="module">
+const SAMPLES = [
+  ["otel_genai.json", "OTLP JSON: one tool error loop"],
+  ["demo-traces.jsonl", "20 generated traces, all eight failure types"],
+  ["real-qwen-sample.jsonl", "Recorded run of a real 3B model (replayed trace data)"],
+];
+const MAX = 5 * 1024 * 1024;
+const $ = (id) => document.getElementById(id);
+const status = (t) => { $("status").textContent = t; };
+const params = new URLSearchParams(location.search);
+const base = params.get("pyodide") || "pyodide/";
+
+let py;
+async function boot() {
+  const { loadPyodide } = await import(new URL(base + "pyodide.mjs", location.href).href);
+  py = await loadPyodide({ indexURL: base });
+  const wheel = new Uint8Array(await (await fetch("tracefault.whl")).arrayBuffer());
+  py.unpackArchive(wheel, "wheel");
+  py.runPython(`
+import json
+from tracefault import convert, detect
+from tracefault.cluster import cluster
+from tracefault.metrics import measure
+from tracefault.report import render
+def scan_text(text):
+    traces = convert.parse_text(text)
+    rows, findings, pairs, mets = [], {}, [], {}
+    for t in traces:
+        fs = detect.scan(t)
+        findings[t.trace_id] = fs
+        pairs += [(t, f) for f in fs]
+        mets[t.trace_id] = measure(t, {})
+        for f in fs:
+            rows.append([f.type, f.trace_id[:12], f.span_id[:8], f.message])
+    page = render(traces, findings, mets, cluster(pairs), title="tracefault demo report")
+    return json.dumps({"traces": len(traces), "rows": rows, "report": page})
+`);
+}
+
+function show(res) {
+  const out = $("out");
+  out.textContent = "";
+  const p = document.createElement("p");
+  const flagged = new Set(res.rows.map((r) => r[1])).size;
+  p.textContent = `${res.traces} traces scanned, ${flagged} flagged, ${res.rows.length} findings. The CLI would exit ${res.rows.length ? 1 : 0}.`;
+  out.append(p);
+  if (!res.rows.length) return;
+  const table = document.createElement("table");
+  const head = table.createTHead().insertRow();
+  for (const h of ["Failure", "Trace", "Span", "Message"]) { const th = document.createElement("th"); th.textContent = h; head.append(th); }
+  const body = table.createTBody();
+  for (const r of res.rows) {
+    const tr = body.insertRow();
+    r.forEach((v, i) => { const td = tr.insertCell(); td.textContent = v; if (i === 0) td.className = "bad"; });
+  }
+  out.append(table);
+}
+
+function showReport(html) {
+  const h = document.createElement("h2");
+  h.textContent = "Full report";
+  const frame = document.createElement("iframe");
+  frame.setAttribute("sandbox", "");
+  frame.title = "tracefault report";
+  frame.style.cssText = "width:100%;height:640px;border:1px solid var(--line);border-radius:6px;background:#fff";
+  frame.srcdoc = html;
+  $("out").append(h, frame);
+}
+
+async function scan(text, name) {
+  try {
+    status(`Scanning ${name}...`);
+    const res = JSON.parse(py.globals.get("scan_text")(text));
+    show(res);
+    showReport(res.report);
+    status(`Done: ${name}`);
+  } catch (e) {
+    $("out").textContent = "";
+    status(`Could not read ${name}: ${String(e.message || e).split("\n").filter(Boolean).pop()}`);
+  }
+}
+
+async function scanFile(file) {
+  if (file.size > MAX) { status("That file is over 5 MB."); return; }
+  await scan(await file.text(), file.name);
+}
+
+for (const [f, label] of SAMPLES) { const o = document.createElement("option"); o.value = f; o.textContent = label; $("sample").append(o); }
+$("run").onclick = async () => {
+  const f = $("sample").value;
+  const text = await (await fetch("samples/" + f)).text();
+  await scan(text, f);
+};
+$("file").onchange = (e) => e.target.files[0] && scanFile(e.target.files[0]);
+const drop = $("drop");
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files[0]) scanFile(e.dataTransfer.files[0]); };
+
+boot().then(() => { status("Ready."); $("sample").disabled = false; $("run").disabled = false; })
+      .catch((e) => status("Could not start Pyodide: " + e));
+</script>
+</body>
+</html>

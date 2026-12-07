@@ -1,0 +1,63 @@
+{
+  "disagreements": 9,
+  "n": 240,
+  "table": {
+    "any": {
+      "agree": 0.9916666666666667,
+      "kappa": 0.9777798352004445,
+      "n": 240
+    },
+    "budget_exhaustion": {
+      "a_yes": 0,
+      "b_yes": 0,
+      "kappa": null,
+      "n": 240
+    },
+    "context_overflow": {
+      "a_yes": 31,
+      "b_yes": 31,
+      "kappa": 1.0,
+      "n": 240
+    },
+    "exact": {
+      "agree": 0.9625,
+      "n": 240
+    },
+    "handoff_drop": {
+      "a_yes": 0,
+      "b_yes": 0,
+      "kappa": null,
+      "n": 240
+    },
+    "repeated_calls": {
+      "a_yes": 12,
+      "b_yes": 12,
+      "kappa": 0.9122807017543864,
+      "n": 240
+    },
+    "timeout": {
+      "a_yes": 20,
+      "b_yes": 20,
+      "kappa": 1.0,
+      "n": 240
+    },
+    "tool_error_loop": {
+      "a_yes": 14,
+      "b_yes": 15,
+      "kappa": 0.8165137614678896,
+      "n": 240
+    },
+    "unknown_tool": {
+      "a_yes": 2,
+      "b_yes": 0,
+      "kappa": 0.0,
+      "n": 240
+    },
+    "wrong_tool": {
+      "a_yes": 0,
+      "b_yes": 0,
+      "kappa": null,
+      "n": 240
+    }
+  }
+}

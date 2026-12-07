@@ -169,3 +169,10 @@ def test_hostile_shapes_raise_input_error(text):
 def test_span_that_names_itself_as_parent_is_a_root():
     (t,) = parse_text(_line(parent_id="r"))
     assert t.root.parent_id is None and t.children("r") == []
+
+
+def test_numbers_too_big_for_a_float_are_an_input_error_not_a_crash():
+    """Broken case: json.loads accepts 1e400 and Infinity, and int() of those raises OverflowError."""
+    for bad in ('{"trace_id":"t","span_id":"s","kind":"llm","start":1,"end":2,"input_tokens":1e400}',):
+        with pytest.raises(InputError):
+            parse_text(bad, "big")

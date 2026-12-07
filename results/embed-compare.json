@@ -1,0 +1,74 @@
+{
+  "coarse": {
+    "by_detector_type": {
+      "clusters": 5,
+      "purity": {
+        "hi": 0.8676153579121442,
+        "k": 96,
+        "lo": 0.7266458695547726,
+        "n": 119,
+        "rate": 0.8067226890756303
+      }
+    },
+    "embedding_at_10": {
+      "clusters": 10,
+      "purity": {
+        "hi": 0.8463116015478573,
+        "k": 93,
+        "lo": 0.6991062373601347,
+        "n": 119,
+        "rate": 0.7815126050420168
+      }
+    },
+    "embedding_same_k_as_types": {
+      "clusters": 5,
+      "purity": {
+        "hi": 0.7727696023417185,
+        "k": 83,
+        "lo": 0.6098369413698579,
+        "n": 119,
+        "rate": 0.6974789915966386
+      }
+    }
+  },
+  "embedding": {
+    "clusters": 94,
+    "purity": {
+      "hi": 0.9868524598185958,
+      "k": 115,
+      "lo": 0.9167502285215104,
+      "n": 119,
+      "rate": 0.9663865546218487
+    }
+  },
+  "gold": {
+    "false_alarm": 83,
+    "repeated_calls": 13,
+    "timeout": 16,
+    "tool_error_loop": 7
+  },
+  "k": 94,
+  "meta": {
+    "date": "2026-12-07",
+    "dim": 384,
+    "embed_id": "e3",
+    "fastembed": "0.9.1",
+    "hf_repo": "Qdrant/bge-small-en-v1.5-onnx-Q",
+    "hf_revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+    "labels": "evals/cases.jsonl",
+    "model": "BAAI/bge-small-en-v1.5",
+    "note": "same number of clusters for both methods; embedding text omits the detector name"
+  },
+  "n": 119,
+  "signature": {
+    "clusters": 94,
+    "purity": {
+      "hi": 0.9913899246884883,
+      "k": 116,
+      "lo": 0.9284938931712596,
+      "n": 119,
+      "rate": 0.9747899159663865
+    },
+    "singleton_clusters": 80
+  }
+}

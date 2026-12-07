@@ -1,0 +1,49 @@
+site_name: tracefault
+site_description: Find the agent runs that went wrong in trace files.
+site_url: https://shreyas-tech7.github.io/tracefault/
+repo_url: https://github.com/shreyas-tech7/tracefault
+docs_dir: .
+site_dir: ../_site
+exclude_docs: |
+  mkdocs.yml
+  site/
+  handoff/
+  build/
+  index.html
+  report-example.html
+  topics.txt
+  GITHUB_ABOUT.md
+  PLAN.md
+  RELEASE_CHECK.md
+  PROPOSALS.md
+  ISSUES.md
+  HUMAN_STEPS.md
+  handoff/
+  demo/
+  INTERVIEW_QA.md
+  WALKTHROUGH.md
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+nav:
+  - Home: index.md
+  - Quickstart: quickstart.md
+  - Results:
+      - Results: results.md
+      - Second seed: SECOND_SEED.md
+      - Demo session: DEMO.md
+  - Write-up: writeup.md
+  - Design: DESIGN.md
+  - Red team: REDTEAM.md
+  - Live mode: LIVE.md
+  - Importers: IMPORTERS.md
+  - CLI reference: CLI.md
+  - Runbook: RUNBOOK.md
+  - Data and labels:
+      - Data sources: DATA.md
+      - Labeling: LABELING.md
+      - Glossary: GLOSSARY.md
+      - Environment: ENVIRONMENT.md
+      - Tooling: TOOLING.md

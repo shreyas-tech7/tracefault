@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-07",
+  "v0.1": {
+    "tests": 131,
+    "coverage_pct": 94,
+    "mypy_strict": "not run",
+    "mutation_score": null,
+    "commit": "411a6f9"
+  },
+  "v0.2": {
+    "tests": 300,
+    "coverage_pct": 91,
+    "mypy_strict": "clean",
+    "mutation_score": 0.9444,
+    "mutants": 54,
+    "mutation_date": "2026-12-07"
+  }
+}

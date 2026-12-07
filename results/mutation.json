@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-07",
+  "tool": "mutmut",
+  "targets": [
+    "tracefault.detect.tool_error_loop",
+    "tracefault.detect.repeated_calls"
+  ],
+  "mutants": 54,
+  "killed": 51,
+  "survived": 3,
+  "score": 0.9444,
+  "survivors": {
+    "x_repeated_calls__mutmut_11": "default for a missing arguments attribute: every span without it gets the same key either way",
+    "x_repeated_calls__mutmut_13": "same: the default only matters when the attribute is missing, and then all such spans share it",
+    "x_repeated_calls__mutmut_16": "same: the default only matters when the attribute is missing, and then all such spans share it"
+  },
+  "tests_used": [
+    "tests/test_detectors.py",
+    "tests/test_properties.py"
+  ],
+  "command": "mutmut run \"tracefault.detect.x_tool_error_loop*\" \"tracefault.detect.x_repeated_calls*\""
+}

@@ -20,11 +20,12 @@ GEN = re.compile(r"<!-- gen:(\w+) -->.*?<!-- /gen:\1 -->", re.S)
 SECTIONS = [
     "## The problem",
     "## How it works",
-    "## Results",
+    "## Results on real traces",
+    "## Scripted harness checks",
+    "## Before and after",
     "## Cost per task",
     "## Run it in 10 minutes",
     "## Limits",
-    "## Glossary",
     "## Related work",
     "## How this was built",
 ]
@@ -114,12 +115,12 @@ def test_ship_files():
         "examples/simple.jsonl",
     ]:
         assert (ROOT / f).is_file(), f
-    assert "Copyright (c) 2026 Shreyas" in (ROOT / "LICENSE").read_text()
+    assert "Copyright (c) 2026 tracefault contributors" in (ROOT / "LICENSE").read_text()
 
 
-def test_interview_qa_has_about_fifteen_questions():
+def test_interview_qa_has_the_v1_and_v2_questions():
     qs = re.findall(r"^\*\*\d+\. .+\?\*\*$", (ROOT / "docs" / "INTERVIEW_QA.md").read_text(), re.M)
-    assert 12 <= len(qs) <= 20
+    assert 20 <= len(qs) <= 30
 
 
 def test_social_preview_size():
@@ -166,3 +167,11 @@ def test_link_check_passes():
         timeout=60,
     )
     assert r.returncode == 0, r.stdout
+
+
+def test_runbook_holds_what_the_readme_links_to():
+    """Broken case: the README points to rebuild steps that no page holds."""
+    runbook = (ROOT / "docs" / "RUNBOOK.md").read_text()
+    assert "tracefault bench --seed 2026" in runbook and "tracefault tune --write-thresholds" in runbook
+    readme = (ROOT / "README.md").read_text()
+    assert "### Outside check" in readme and len(readme.splitlines()) <= 260

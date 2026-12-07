@@ -1,0 +1,133 @@
+{
+ "data": [
+  {
+   "name": "agent run",
+   "context": {
+    "trace_id": "c0ffee00c0ffee00c0ffee00c0ffee01",
+    "span_id": "00000000000000a1"
+   },
+   "span_kind": "AGENT",
+   "parent_id": null,
+   "start_time": "2026-12-02T09:00:00.000+00:00",
+   "end_time": "2026-12-02T09:00:15.000+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "input.value": "Find the refund policy"
+   },
+   "events": []
+  },
+  {
+   "name": "ChatCompletion",
+   "context": {
+    "trace_id": "c0ffee00c0ffee00c0ffee00c0ffee01",
+    "span_id": "00000000000000a2"
+   },
+   "span_kind": "LLM",
+   "parent_id": "00000000000000a1",
+   "start_time": "2026-12-02T09:00:00.500+00:00",
+   "end_time": "2026-12-02T09:00:02.000+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "llm.model_name": "qwen2.5:3b",
+    "llm.token_count.prompt": 905,
+    "llm.token_count.completion": 38,
+    "llm.token_count.total": 943
+   },
+   "events": []
+  },
+  {
+   "name": "search_docs",
+   "context": {
+    "trace_id": "c0ffee00c0ffee00c0ffee00c0ffee01",
+    "span_id": "00000000000000b0"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "00000000000000a1",
+   "start_time": "2026-12-02T09:00:03.000+00:00",
+   "end_time": "2026-12-02T09:00:04.000+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "tool.name": "search_docs",
+    "input.value": "{\"query\": \"refund policy\"}",
+    "output.value": "{\"hits\": 0}"
+   },
+   "events": []
+  },
+  {
+   "name": "search_docs",
+   "context": {
+    "trace_id": "c0ffee00c0ffee00c0ffee00c0ffee01",
+    "span_id": "00000000000000b1"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "00000000000000a1",
+   "start_time": "2026-12-02T09:00:06.000+00:00",
+   "end_time": "2026-12-02T09:00:07.000+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "tool.name": "search_docs",
+    "input.value": "{\"query\": \"refund policy\"}",
+    "output.value": "{\"hits\": 0}"
+   },
+   "events": []
+  },
+  {
+   "name": "search_docs",
+   "context": {
+    "trace_id": "c0ffee00c0ffee00c0ffee00c0ffee01",
+    "span_id": "00000000000000b2"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "00000000000000a1",
+   "start_time": "2026-12-02T09:00:09.000+00:00",
+   "end_time": "2026-12-02T09:00:10.000+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "tool.name": "search_docs",
+    "input.value": "{\"query\": \"refund policy\"}",
+    "output.value": "{\"hits\": 0}"
+   },
+   "events": []
+  },
+  {
+   "name": "agent run",
+   "context": {
+    "trace_id": "c0ffee00c0ffee00c0ffee00c0ffee02",
+    "span_id": "00000000000000c1"
+   },
+   "span_kind": "AGENT",
+   "parent_id": null,
+   "start_time": "2026-12-02T09:10:00.000+00:00",
+   "end_time": "2026-12-02T09:10:40.000+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {},
+   "events": []
+  },
+  {
+   "name": "fetch_page",
+   "context": {
+    "trace_id": "c0ffee00c0ffee00c0ffee00c0ffee02",
+    "span_id": "00000000000000c2"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "00000000000000c1",
+   "start_time": "2026-12-02T09:10:02.000+00:00",
+   "end_time": "2026-12-02T09:10:35.000+00:00",
+   "status_code": "ERROR",
+   "status_message": "timed out after 30s",
+   "attributes": {
+    "tool.name": "fetch_page",
+    "input.value": "{\"url\": \"http://example.invalid/a\"}",
+    "exception.message": "timed out after 30s"
+   },
+   "events": []
+  }
+ ],
+ "next_cursor": null
+}

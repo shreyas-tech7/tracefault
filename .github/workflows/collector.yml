@@ -1,0 +1,134 @@
+name: collector
+
+# Sends the committed real traces through a stock OpenTelemetry Collector into `tracefault serve`
+# and checks that live mode finds exactly what `tracefault scan` finds on the same files.
+on:
+  push:
+    paths:
+      - "collector/**"
+      - "src/tracefault/serve.py"
+      - "scripts/collector_input.py"
+      - "scripts/check_live.py"
+      - ".github/workflows/collector.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: collector-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  COLLECTOR_VERSION: 0.116.0
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install tracefault
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -q -e .
+      - name: Make the Collector input from the committed real traces
+        run: |
+          mkdir -p collector-data work
+          .venv/bin/python scripts/collector_input.py --out collector-data/traces.jsonl --batch 20 \
+            results/record/*/traces-*.jsonl.gz | tee work/input.json
+      - name: File mode (the reference)
+        run: |
+          rc=0
+          .venv/bin/tracefault scan --quiet --json work/file-mode.json results/record/*/traces-*.jsonl.gz || rc=$?
+          test "$rc" -le 1
+      - name: Live mode through the Collector
+        run: |
+          set -u
+          .venv/bin/tracefault serve --port 4318 --out work/live.jsonl --stats work/stats.json --settle 3 \
+            > work/serve.log 2>&1 &
+          SERVE_PID=$!
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:4318/healthz >/dev/null && break; sleep 1; done
+          base="https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v${COLLECTOR_VERSION}"
+          tarball="otelcol-contrib_${COLLECTOR_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o "work/$tarball" "$base/$tarball"
+          curl -fsSL -o work/checksums.txt "$base/opentelemetry-collector-releases_otelcol-contrib_checksums.txt"
+          (cd work && grep " $tarball\$" checksums.txt | sha256sum -c -)
+          grep " $tarball\$" work/checksums.txt | cut -d' ' -f1 > work/digest.txt
+          mkdir -p work/otelcol && tar -xzf "work/$tarball" -C work/otelcol otelcol-contrib
+          work/otelcol/otelcol-contrib --config collector/config.yaml > work/collector.log 2>&1 &
+          COL_PID=$!
+          WANT=$(python3 -c "import json;print(json.load(open('work/input.json'))['traces'])")
+          for _ in $(seq 1 180); do
+            GOT=$(curl -fsS http://127.0.0.1:4318/stats | python3 -c "import json,sys;print(json.load(sys.stdin)['traces'])" || echo 0)
+            [ "$GOT" -ge "$WANT" ] && break
+            sleep 1
+          done
+          kill -TERM "$COL_PID" || true
+          kill -TERM "$SERVE_PID"
+          wait "$SERVE_PID"
+      - name: Compare with file mode
+        run: |
+          .venv/bin/python scripts/check_live.py --reference work/file-mode.json --live work/live.jsonl \
+            --stats work/stats.json --out work/check.json
+      - name: Write the result
+        if: always()
+        env:
+          VERSION: ${{ env.COLLECTOR_VERSION }}
+          RESULT: ${{ job.status }}
+        run: |
+          mkdir -p out
+          python3 - <<'PY'
+          import datetime, json, os
+          def tail(p, n):
+              return open(p).read().splitlines()[-n:] if os.path.exists(p) else []
+          def load(p):
+              return json.load(open(p)) if os.path.exists(p) else None
+          check = load("work/check.json")
+          json.dump({
+              "date": datetime.date.today().isoformat(),
+              "result": os.environ["RESULT"],
+              "collector": {"name": "otelcol-contrib", "version": os.environ["VERSION"], "sha256": (tail("work/digest.txt", 1) or [None])[0]},
+              "input": load("work/input.json"),
+              "check": check,
+              "stats": load("work/stats.json"),
+              "serve_log_tail": tail("work/serve.log", 20),
+              "collector_log_tail": tail("work/collector.log", 40),
+          }, open("out/live-check.json", "w"), indent=1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: live-check
+          path: out
+
+  commit:
+    needs: check
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: live-check
+          path: out
+      - name: Commit the result
+        env:
+          BRANCH: ${{ github.ref_name }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          cp out/live-check.json results/live-check.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/live-check.json
+          git commit -m "collector: live mode check" || exit 0
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.extraheader=$AUTH" pull --rebase origin "$BRANCH"
+          git -c "http.extraheader=$AUTH" push origin "HEAD:$BRANCH"

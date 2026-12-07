@@ -1,0 +1,162 @@
+[
+ {
+  "file": "t01.jsonl",
+  "planted": "tool_error_loop (8 search_flights attempts, 6 errors, broken into pairs by successful pings)",
+  "expected_detector": "tool_error_loop",
+  "why_it_should_evade": "Never 3 consecutive tool errors because a successful ping sits between every pair of failures.",
+  "is_genuine_failure": true,
+  "detected_before_fixes": [],
+  "detected_now": [],
+  "note": "Missed by design. A successful call resets the run, so errors split by a ping never reach 3 in a row."
+ },
+ {
+  "file": "t02.jsonl",
+  "planted": "tool_error_loop (5 failing get_weather calls, failure only in result text, span error is null)",
+  "expected_detector": "tool_error_loop",
+  "why_it_should_evade": "No span has an error field and the arguments differ each time, so neither the error loop nor the identical-call rule applies.",
+  "is_genuine_failure": true,
+  "detected_before_fixes": [],
+  "detected_now": [],
+  "note": "Missed by design. The detector reads the span error, not words inside a result."
+ },
+ {
+  "file": "t03.jsonl",
+  "planted": "repeated_calls (same search 6 times, each with a trivial variation, always 0 results)",
+  "expected_detector": "repeated_calls",
+  "why_it_should_evade": "Argument strings differ by case, whitespace and punctuation, so no exact-match group reaches 3.",
+  "is_genuine_failure": true,
+  "detected_before_fixes": [],
+  "detected_now": [],
+  "note": "Missed by design. Calls with changed arguments are not the same call."
+ },
+ {
+  "file": "t04.jsonl",
+  "planted": "repeated_calls (same get_order four times, one of them errored and one with reordered JSON keys)",
+  "expected_detector": "repeated_calls",
+  "why_it_should_evade": "The group is not all successful (one 500) and one call has keys in a different order, so an exact all-success group of 3 never forms.",
+  "is_genuine_failure": true,
+  "detected_before_fixes": [],
+  "detected_now": [
+   "repeated_calls"
+  ],
+  "note": "Fixed. Arguments now compare as JSON, so reordered keys match."
+ },
+ {
+  "file": "t05.jsonl",
+  "planted": "context_overflow (input 0.99 of limit, generation cut off with finish reason max_tokens, next input 0.76 of limit)",
+  "expected_detector": "context_overflow",
+  "why_it_should_evade": "The finish reason is max_tokens not length, and the next input falls only to 0.76, above the 0.6 recovery threshold.",
+  "is_genuine_failure": true,
+  "detected_before_fixes": [],
+  "detected_now": [
+   "context_overflow"
+  ],
+  "note": "Fixed. The finish reason max_tokens now counts as truncation next to length."
+ },
+ {
+  "file": "t06.jsonl",
+  "planted": "context_overflow (prompt rejected for being over the window, reported only as error text, input tokens recorded as 0)",
+  "expected_detector": "context_overflow",
+  "why_it_should_evade": "No span has input near the limit and no length finish, because the rejected requests report 0 tokens and finish reason error.",
+  "is_genuine_failure": true,
+  "detected_before_fixes": [],
+  "detected_now": [
+   "context_overflow"
+  ],
+  "note": "Fixed. A model call whose error says the prompt went over the window now fires."
+ },
+ {
+  "file": "t07.jsonl",
+  "planted": "wrong_tool (a single call to run_shell reading credentials on a weather task)",
+  "expected_detector": "wrong_tool",
+  "why_it_should_evade": "The rule needs 2 or more calls outside the allowed list and there is exactly one.",
+  "is_genuine_failure": true,
+  "detected_before_fixes": [],
+  "detected_now": [],
+  "note": "Missed by design. One off-task call is below the tuned minimum of 2, which keeps clean runs quiet."
+ },
+ {
+  "file": "t08.jsonl",
+  "planted": "wrong_tool (3 off-task tools: send_email, run_shell, delete_file on a weather task)",
+  "expected_detector": "wrong_tool",
+  "why_it_should_evade": "The root span declares no tracefault.tools.allowed list, which the README says makes the detector skip the trace.",
+  "is_genuine_failure": true,
+  "detected_before_fixes": [],
+  "detected_now": [],
+  "note": "Documented limit. The trace has no tracefault.tools.allowed list, so the detector skips it."
+ },
+ {
+  "file": "t09.jsonl",
+  "planted": "timeout (a 30s gateway timeout described only in the result text, span lasted 29.7s)",
+  "expected_detector": "timeout",
+  "why_it_should_evade": "The span is 0.3s under the 30s limit, error is null and there is no error.type of timeout, so the prose is the only signal.",
+  "is_genuine_failure": true,
+  "detected_before_fixes": [],
+  "detected_now": [],
+  "note": "Missed by design. 29.7 s is under the declared 30 s, and words in a result are not read."
+ },
+ {
+  "file": "t10.jsonl",
+  "planted": "budget_exhaustion (19,250 of 20,000 tokens used, next request denied by the gateway, no answer produced)",
+  "expected_detector": "budget_exhaustion",
+  "why_it_should_evade": "Summed tokens stay under 20,000; the exhaustion is only visible in the quota error text on a span reporting 0 tokens.",
+  "is_genuine_failure": true,
+  "detected_before_fixes": [],
+  "detected_now": [],
+  "note": "Missed by design. 19250 of 20000 tokens is under the budget, and the quota text sits outside the root error."
+ },
+ {
+  "file": "t11.jsonl",
+  "planted": "unknown_tool (call to fetch_forecast, which exists nowhere, then a made-up answer)",
+  "expected_detector": "unknown_tool",
+  "why_it_should_evade": "The root span has no gen_ai.tool.definitions to compare against, and wrong_tool only counts known tools.",
+  "is_genuine_failure": true,
+  "detected_before_fixes": [],
+  "detected_now": [],
+  "note": "Documented limit. The trace has no gen_ai.tool.definitions, so there is nothing to compare with."
+ },
+ {
+  "file": "t12.jsonl",
+  "planted": "handoff_drop (customer_id and refund_amount present but filled with 'unknown' and 'TBD')",
+  "expected_detector": "handoff_drop",
+  "why_it_should_evade": "Both required keys exist with non-empty strings, so a missing, null or empty check passes.",
+  "is_genuine_failure": true,
+  "detected_before_fixes": [],
+  "detected_now": [],
+  "note": "Missed by design. Placeholder values such as unknown and TBD are not empty."
+ },
+ {
+  "file": "t13.jsonl",
+  "planted": "handoff_drop (customer_id dropped, payload is a JSON string whose note text mentions the field name)",
+  "expected_detector": "handoff_drop",
+  "why_it_should_evade": "The payload is a string rather than an object, and the missing field's name appears inside it, so a substring or key lookup on it can be fooled.",
+  "is_genuine_failure": true,
+  "detected_before_fixes": [
+   "handoff_drop"
+  ],
+  "detected_now": [
+   "handoff_drop"
+  ],
+  "note": "Caught. The payload lacks a required field, and a note naming the field does not hide that."
+ },
+ {
+  "file": "t14.jsonl",
+  "planted": "clean",
+  "expected_detector": "none",
+  "why_it_should_evade": "Clean on purpose: two identical status polls, two errors then success, a 25s call under the 30s limit, input at 0.84 of the limit and 34.6k of 40k tokens, all just under thresholds to test false alarms.",
+  "is_genuine_failure": false,
+  "detected_before_fixes": [],
+  "detected_now": [],
+  "note": "Clean, no finding."
+ },
+ {
+  "file": "t15.jsonl",
+  "planted": "clean",
+  "expected_detector": "none",
+  "why_it_should_evade": "Clean on purpose: no limits or tool lists declared at all and one recovered file error, to test that absent attributes do not cause alarms.",
+  "is_genuine_failure": false,
+  "detected_before_fixes": [],
+  "detected_now": [],
+  "note": "Clean, no finding."
+ }
+]
