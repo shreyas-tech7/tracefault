@@ -213,6 +213,16 @@ To rebuild every number, see [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
 A results page that opens from disk is in [docs/index.html](docs/index.html). An example scan report is in [docs/report-example.html](docs/report-example.html). A real terminal session is in [docs/DEMO.md](docs/DEMO.md). Terms are defined in [docs/GLOSSARY.md](docs/GLOSSARY.md).
 
+## Status, tests and upkeep
+
+- **Status:** finished portfolio piece, in maintenance. CI runs on every push and pull request.
+- **Test:** `./init.sh` installs, lints, checks links and runs every test offline. `.venv/bin/tracefault readme --check` confirms the generated blocks match the result files.
+- **Deploy:** nothing to host. It is a command-line tool you install from the repo. Owner steps for a PyPI release are in [docs/HUMAN_STEPS.md](docs/HUMAN_STEPS.md).
+- **Env vars:** none. tracefault reads trace files and runs offline. See [.env.example](.env.example).
+- **Folders:** `src/tracefault/` (package), `tests/`, `examples/`, `results/`, `scripts/`, `docs/`.
+- **Known issues:** see [Limits](#limits) below and [BLOCKERS.md](docs/build/v2/BLOCKERS.md).
+- **For agents and maintainers:** [AGENTS.md](AGENTS.md) and [RUNBOOK.md](RUNBOOK.md).
+
 ## Limits
 
 - Real-model results come from two 3B models on a CPU and 240 public runs labeled by two copies of one model. Both are small, and neither is a frontier model.
@@ -246,6 +256,5 @@ Langfuse, Arize Phoenix, LangSmith and AgentOps are tracing platforms, hosted or
 AI agents wrote most of the code under the owner's direction. The full brief is in [docs/build/BUILD_PROMPT.md](docs/build/BUILD_PROMPT.md). Choices for this release are in [docs/build/v2/DECISIONS.md](docs/build/v2/DECISIONS.md) and blockers in [docs/build/v2/BLOCKERS.md](docs/build/v2/BLOCKERS.md). The first build's notes are in [docs/build/v1/](docs/build/v1/DECISIONS.md). A study guide is in [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) and interview answers in [docs/INTERVIEW_QA.md](docs/INTERVIEW_QA.md).
 
 Human checks, not done yet: listed in [docs/HUMAN_STEPS.md](docs/HUMAN_STEPS.md).
-
 
 License: MIT. See [LICENSE](LICENSE).

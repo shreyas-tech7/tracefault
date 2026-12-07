@@ -17,3 +17,9 @@ mutants/
 .coverage
 .mypy_cache/
 _site/
+.env.*
+!.env.example
+node_modules/
+settings.local.json
+*.pem
+*.key
