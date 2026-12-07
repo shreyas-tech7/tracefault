@@ -104,7 +104,8 @@
    ".venv/bin/python -m pytest tests/test_serve.py",
    "actionlint .github/workflows/collector.yml"
   ],
-  "passes": false
+  "passes": true,
+  "evidence": "Collector 0.116.0 release binary to tracefault serve on the committed real traces: 300 traces, 78 findings, match true (results/live-check.json)"
  },
  {
   "id": "P08",
@@ -114,7 +115,8 @@
   "steps": [
    ".venv/bin/python -m pytest tests/test_import.py"
   ],
-  "passes": false
+  "passes": true,
+  "evidence": "tests/test_import.py passes on invented Langfuse and Phoenix samples, with fuzz tests"
  },
  {
   "id": "P09",
@@ -228,8 +230,8 @@
    "grep -n \"agent reliability stack\" README.md",
    ".venv/bin/tracefault readme --check"
   ],
-  "passes": false,
-  "evidence": "README ends with the Part of the Agent Systems Lab line.",
+  "passes": true,
+  "evidence": "README has the stack section with the five repos, and readme --check is clean",
   "phase": "C"
  },
  {

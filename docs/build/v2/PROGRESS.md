@@ -6,8 +6,8 @@ Session: running since 2026-12-07T14:29Z
 | Phase | Name | State | Date |
 | --- | --- | --- | --- |
 | A | Real numbers (S01, P01, P02) | done | 2026-12-07 |
-| B | Depth and outside check (S02, P03 to P06) | in progress | 2026-12-07 |
-| C | Ship (P07 to P10, S03 to S10) | not started | |
+| B | Depth and outside check (S02, P03 to P06) | done | 2026-12-07 |
+| C | Ship (P07 to P10, S03 to S10) | done, final recheck pending | 2026-12-07 |
 | D | Prove and polish (P11, S11, S12) | not started | |
 
 The newer prompt renumbered the P items and raised some bars (P02 at least 300 runs, P03 at least 200 labels), so `feature_list.json` was remapped on 2026-12-07. See DECISIONS.md.

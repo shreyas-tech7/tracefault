@@ -36,6 +36,8 @@ nav:
       - Demo session: DEMO.md
   - Write-up: writeup.md
   - Design: DESIGN.md
+  - Live mode: LIVE.md
+  - Importers: IMPORTERS.md
   - CLI reference: CLI.md
   - Runbook: RUNBOOK.md
   - Data and labels:
