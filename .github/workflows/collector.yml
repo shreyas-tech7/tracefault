@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 env:
-  COLLECTOR_IMAGE: otel/opentelemetry-collector-contrib:0.116.0
+  COLLECTOR_VERSION: 0.116.0
 
 jobs:
   check:
@@ -51,20 +51,22 @@ jobs:
             > work/serve.log 2>&1 &
           SERVE_PID=$!
           for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:4318/healthz >/dev/null && break; sleep 1; done
-          docker pull "$COLLECTOR_IMAGE"
-          docker image inspect --format '{{index .RepoDigests 0}}' "$COLLECTOR_IMAGE" > work/digest.txt
-          docker run -d --name otelcol --network host \
-            -v "$PWD/collector/config.yaml:/etc/otelcol-contrib/config.yaml:ro" \
-            -v "$PWD/collector-data:/data:ro" \
-            "$COLLECTOR_IMAGE" --config /etc/otelcol-contrib/config.yaml
+          base="https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v${COLLECTOR_VERSION}"
+          tarball="otelcol-contrib_${COLLECTOR_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o "work/$tarball" "$base/$tarball"
+          curl -fsSL -o work/checksums.txt "$base/opentelemetry-collector-releases_otelcol-contrib_checksums.txt"
+          (cd work && grep " $tarball\$" checksums.txt | sha256sum -c -)
+          grep " $tarball\$" work/checksums.txt | cut -d' ' -f1 > work/digest.txt
+          mkdir -p work/otelcol && tar -xzf "work/$tarball" -C work/otelcol otelcol-contrib
+          work/otelcol/otelcol-contrib --config collector/config.yaml > work/collector.log 2>&1 &
+          COL_PID=$!
           WANT=$(python3 -c "import json;print(json.load(open('work/input.json'))['traces'])")
           for _ in $(seq 1 180); do
             GOT=$(curl -fsS http://127.0.0.1:4318/stats | python3 -c "import json,sys;print(json.load(sys.stdin)['traces'])" || echo 0)
             [ "$GOT" -ge "$WANT" ] && break
             sleep 1
           done
-          docker logs otelcol > work/collector.log 2>&1 || true
-          docker stop otelcol >/dev/null || true
+          kill -TERM "$COL_PID" || true
           kill -TERM "$SERVE_PID"
           wait "$SERVE_PID"
       - name: Compare with file mode
@@ -74,7 +76,7 @@ jobs:
       - name: Write the result
         if: always()
         env:
-          IMAGE: ${{ env.COLLECTOR_IMAGE }}
+          VERSION: ${{ env.COLLECTOR_VERSION }}
           RESULT: ${{ job.status }}
         run: |
           mkdir -p out
@@ -88,7 +90,7 @@ jobs:
           json.dump({
               "date": datetime.date.today().isoformat(),
               "result": os.environ["RESULT"],
-              "collector": {"image": os.environ["IMAGE"], "digest": (tail("work/digest.txt", 1) or [None])[0]},
+              "collector": {"name": "otelcol-contrib", "version": os.environ["VERSION"], "sha256": (tail("work/digest.txt", 1) or [None])[0]},
               "input": load("work/input.json"),
               "check": check,
               "stats": load("work/stats.json"),

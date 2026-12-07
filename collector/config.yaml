@@ -4,7 +4,7 @@
 receivers:
   otlpjsonfile:
     include:
-      - /data/traces.jsonl
+      - collector-data/traces.jsonl
     start_at: beginning
 
 exporters:

@@ -34,4 +34,4 @@ One line per finding: `type`, `trace_id`, `span_id`, `message` and `scored_at`. 
 
 ## Checked against file mode
 
-The `collector` workflow sends the committed real traces through a stock Collector (contrib build, image tag pinned) into `tracefault serve`. `scripts/check_live.py` then compares the findings with `tracefault scan` on the same files and fails on any difference. The latest result is `results/live-check.json`.
+The `collector` workflow sends the committed real traces through a stock Collector (the contrib release binary, version pinned and checked against the published sha256) into `tracefault serve`. `scripts/check_live.py` then compares the findings with `tracefault scan` on the same files and fails on any difference. The latest result is `results/live-check.json`.
