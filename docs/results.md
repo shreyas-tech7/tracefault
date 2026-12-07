@@ -96,6 +96,10 @@ A second held-out run on seed 7 is in [docs/SECOND_SEED.md](SECOND_SEED.md) (fil
 
 Intervals are Wilson 95% score intervals over traces. A trace counts for a type when that detector fires anywhere in it.
 
+Two generator settings shape these numbers. Clean traces spend up to 97 percent of the budget (`CLEAN_SPEND_MAX`). About 15 percent of traces leave out one declared limit (`MISSING_P`). Both live in `src/tracefault/generate.py`. They are settings, not results.
+
+The alert trade-off shows in two rows. `wrong_tool` waits for 2 calls outside the task list, because clean runs sometimes make one exploratory call. That keeps false alarms low and costs recall, since many planted wrong-tool runs make only one bad call. `repeated_calls` fires at 3 identical calls, so the rare clean run that polls a status that often becomes a false alarm.
+
 ## Where the failure is
 
 Seed 2026, run of 2026-12-04, file `results/extras-seed2026.json`. Scripted lane.
@@ -110,11 +114,11 @@ Seed 2026, run of 2026-12-04, file `results/extras-seed2026.json`. Scripted lane
 
 ## Before and after
 
-Measured 2026-12-05 by `scripts/quality.py`, file `results/quality.json`.
+Measured 2026-12-07 by `scripts/quality.py`, file `results/quality.json`.
 
 | Signal | v0.1.0-rc1 | This release |
 | --- | --- | --- |
-| Tests | 131 | 221 |
+| Tests | 131 | 276 |
 | Line coverage | 94% | 91% |
 | `mypy --strict` | not run | clean |
 | Mutation score (loop and repeated-call detectors) | not run | 94.4% of 54 mutants |

@@ -132,11 +132,7 @@ Signature clusters are mostly singletons here (80 of 94), so high purity at that
 
 The failures in this benchmark are planted by a generator. Real traces can fail in other ways. The generator and the rules were written by the same agent, so a high score here shows that the rules catch the faults as the generator plants them. It does not show how they do on your traces.
 
-Clean traces carry benign noise on purpose: one retry after a tool error, two identical status polls (rarely three), one exploratory call outside the task list, slow calls that still finish in time, a context near its limit without truncation, a summary step that shrinks the context, and spend close to the budget without reaching it.
-
-<!-- gen:noise -->
-Two generator settings shape these numbers. Clean traces spend up to 97 percent of the budget (`CLEAN_SPEND_MAX`). About 15 percent of traces leave out one declared limit (`MISSING_P`). Both live in `src/tracefault/generate.py`. They are settings, not results.
-<!-- /gen:noise -->
+Clean traces carry benign noise on purpose, such as one retry after a tool error or two identical status polls.
 
 <!-- gen:results -->
 Run of 2026-12-04, model: none (rule detectors, synthetic traces), held-out seed 2026, file `results/final-seed2026.json`.
@@ -162,34 +158,16 @@ A second held-out run on seed 7 is in [docs/SECOND_SEED.md](docs/SECOND_SEED.md)
 Intervals are Wilson 95% score intervals over traces. A trace counts for a type when that detector fires anywhere in it.
 <!-- /gen:results -->
 
-<!-- gen:tradeoff -->
-The alert trade-off shows in two rows. `wrong_tool` waits for 2 calls outside the task list, because clean runs sometimes make one exploratory call. That keeps false alarms low and costs recall, since many planted wrong-tool runs make only one bad call. `repeated_calls` fires at 3 identical calls, so the rare clean run that polls a status that often becomes a false alarm.
-<!-- /gen:tradeoff -->
-
-### Where the failure is, and when failures stack
-
-<!-- gen:span -->
-Seed 2026, run of 2026-12-04, file `results/extras-seed2026.json`. Scripted lane.
-
-| Failure | Detector fires | Points at the planted span |
-| --- | --- | --- |
-| identical repeated calls | 150/150 = 100.0% (97.5 to 100.0) | 150/150 = 100.0% (97.5 to 100.0) |
-| timeout | 150/150 = 100.0% (97.5 to 100.0) | 150/150 = 100.0% (97.5 to 100.0) |
-| tool error loop | 150/150 = 100.0% (97.5 to 100.0) | 150/150 = 100.0% (97.5 to 100.0) |
-| call to a tool that does not exist | 150/150 = 100.0% (97.5 to 100.0) | 150/150 = 100.0% (97.5 to 100.0) |
-| wrong tool for the task | 97/150 = 64.7% (56.7 to 71.9) | 92/97 = 94.8% (88.5 to 97.8) |
-<!-- /gen:span -->
-
-Planting two failure types in one trace lowers recall for some pairs, partly because the generator overwrites steps. The full pair table is in `results/extras-seed2026.json`.
+The span pointer table, the benign noise settings and the alert trade-off are in [docs/results.md](docs/results.md).
 
 ## Before and after
 
 <!-- gen:quality -->
-Measured 2026-12-05 by `scripts/quality.py`, file `results/quality.json`.
+Measured 2026-12-07 by `scripts/quality.py`, file `results/quality.json`.
 
 | Signal | v0.1.0-rc1 | This release |
 | --- | --- | --- |
-| Tests | 131 | 221 |
+| Tests | 131 | 276 |
 | Line coverage | 94% | 91% |
 | `mypy --strict` | not run | clean |
 | Mutation score (loop and repeated-call detectors) | not run | 94.4% of 54 mutants |
@@ -237,13 +215,26 @@ A results page that opens from disk is in [docs/index.html](docs/index.html). An
 
 ## Limits
 
-- Real-model results come from two 3B models on a CPU and 300 public runs labeled by two copies of one model. Both are small, and neither is a frontier model.
+- Real-model results come from two 3B models on a CPU and 240 public runs labeled by two copies of one model. Both are small, and neither is a frontier model.
 - The benchmark failures come from a generator. The rules and the generator share assumptions, so these numbers are an upper bound for traces that look like the generated ones.
 - Several detectors need limits that most tracers do not record today. Without `tracefault.tools.allowed`, the wrong tool detector skips the trace.
 - The OTel GenAI conventions are at Development status. Field names can change. The pin is below the rules table.
 - Signature clustering splits failures that differ only in tool names. Clustering with small embeddings was measured and showed no gain over signatures on a weak test, so it is not shipped.
 - Cost needs a price table you pass with `--prices`. tracefault ships no prices, because prices change.
-- No server, no live ingestion, no database and no LLM judge. That is by design.
+- Live mode (`tracefault serve`) reads OTLP JSON only, keeps traces in memory and writes findings to a file. There is no database, no dashboard and no LLM judge. That is by design.
+- The Langfuse and Phoenix importers follow the documented response shapes and were tested on invented samples, not on a live account.
+
+## Part of the agent reliability stack
+
+Five small repos by [the owner](https://github.com/shreyas-tech7), each answering one question about running agents:
+
+| Repo | The question it answers |
+| --- | --- |
+| [agentqueue](https://github.com/shreyas-tech7/agentqueue) | How do I run agent jobs so a crash does not repeat paid calls or side effects? |
+| [toolshape](https://github.com/shreyas-tech7/toolshape) | How should I shape tools so agents use them well? |
+| [gatedmind](https://github.com/shreyas-tech7/gatedmind) | How do I keep answers inside what each person may read? |
+| tracefault (this repo) | How do I find failed agent runs and group them by cause? |
+| [calibra-eval](https://github.com/shreyas-tech7/calibra-eval) | How do I measure agents with judges that are checked first? |
 
 ## Related work
 
@@ -255,6 +246,5 @@ AI agents wrote most of the code under the owner's direction. The full brief is 
 
 Human checks, not done yet: listed in [docs/HUMAN_STEPS.md](docs/HUMAN_STEPS.md).
 
-Part of the Agent Systems Lab by [the owner](https://github.com/shreyas-tech7). Related lab repos: [agentbook](https://github.com/shreyas-tech7/agentbook) and [calibra-eval](https://github.com/shreyas-tech7/calibra-eval).
 
 License: MIT. See [LICENSE](LICENSE).
