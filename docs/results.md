@@ -43,7 +43,7 @@ The dataset reports 85 runs that ended by exhausting context. `context_overflow`
 
 ## Grouping failures
 
-Cluster purity against the labels on 75 detector findings from real runs (several runs give more than one finding), run e2 of 2026-12-04, embedding model BAAI/bge-small-en-v1.5 (`results/embed-compare.json`).
+Cluster purity against the labels on 75 detector findings from real runs (several runs give more than one finding), run e2 of 2026-12-07, embedding model BAAI/bge-small-en-v1.5 (`results/embed-compare.json`).
 
 | Method | Clusters | Purity, 95% CI |
 | --- | --- | --- |

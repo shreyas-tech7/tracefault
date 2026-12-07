@@ -113,7 +113,7 @@ Flagged runs resolve far less often. This is an association, not proof that each
 ### Grouping failures
 
 <!-- gen:embed -->
-Cluster purity against the labels on 75 detector findings from real runs (several runs give more than one finding), run e2 of 2026-12-04, embedding model BAAI/bge-small-en-v1.5 (`results/embed-compare.json`).
+Cluster purity against the labels on 75 detector findings from real runs (several runs give more than one finding), run e2 of 2026-12-07, embedding model BAAI/bge-small-en-v1.5 (`results/embed-compare.json`).
 
 | Method | Clusters | Purity, 95% CI |
 | --- | --- | --- |
