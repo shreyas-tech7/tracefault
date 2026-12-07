@@ -151,6 +151,16 @@ Rebuild the numbers:
 
 A results page that opens from disk is in [docs/index.html](docs/index.html). An example scan report is in [docs/report-example.html](docs/report-example.html). A real terminal session is in [docs/DEMO.md](docs/DEMO.md).
 
+## Status, tests and upkeep
+
+- **Status:** finished portfolio piece, in maintenance. CI runs on every push and pull request.
+- **Test:** `./init.sh` installs, lints, checks links and runs every test offline. `.venv/bin/tracefault readme --check` confirms the generated blocks match the result files.
+- **Deploy:** nothing to host. It is a command-line tool you install from the repo. Owner steps for a PyPI release are in [docs/HUMAN_STEPS.md](docs/HUMAN_STEPS.md).
+- **Env vars:** none. tracefault reads trace files and runs offline. See [.env.example](.env.example).
+- **Folders:** `src/tracefault/` (package), `tests/`, `examples/`, `results/`, `scripts/`, `docs/`.
+- **Known issues:** see [Limits](#limits) below and [BLOCKERS.md](BLOCKERS.md).
+- **For agents and maintainers:** [AGENTS.md](AGENTS.md) and [RUNBOOK.md](RUNBOOK.md).
+
 ## Limits
 
 - The benchmark failures come from a generator. The rules and the generator share assumptions, so these numbers are an upper bound for traces that look like the generated ones.
