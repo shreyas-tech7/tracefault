@@ -1,0 +1,156 @@
+{
+ "date": "2026-12-07",
+ "result": "failure",
+ "collector": {
+  "image": "otel/opentelemetry-collector-contrib:0.116.0",
+  "digest": "otel/opentelemetry-collector-contrib@sha256:70217a89d27c678ead44f196d80aa8c2717cb68d0301dbdc40331dbec0a3e605"
+ },
+ "input": {
+  "traces": 300,
+  "spans": 1771,
+  "lines": 317
+ },
+ "check": {
+  "match": false,
+  "traces": 300,
+  "traces_live": 0,
+  "findings": 78,
+  "findings_live": 0,
+  "only_in_file_mode": [
+   [
+    "0233142ad0027eb06133a657e6357d07",
+    "b9d9240bb8cfb061",
+    "timeout",
+    "get_weather ran 30.0 s (timeout 30 s): TimeoutError: tool call timed out"
+   ],
+   [
+    "0ceee34badf9a02c627caed1fc1199f5",
+    "52529d6ededdb766",
+    "timeout",
+    "calculate ran 30.0 s (timeout 30 s): TimeoutError: tool call timed out"
+   ],
+   [
+    "0d5357eb83e8f7debb495f9e247b673a",
+    "83f759fd2de6ae01",
+    "timeout",
+    "read_doc ran 30.0 s (timeout 30 s): TimeoutError: tool call timed out"
+   ],
+   [
+    "0f12eec08aaca92b1280110f4e62184c",
+    "ee3277d2f52611d0",
+    "timeout",
+    "send_email ran 30.0 s (timeout 30 s): TimeoutError: tool call timed out"
+   ],
+   [
+    "16f053cccafe23d20c4a12db9dc92d7c",
+    "9b292859b496f60c",
+    "timeout",
+    "get_price ran 30.0 s (timeout 30 s): TimeoutError: tool call timed out"
+   ],
+   [
+    "177e306af998e83ca852a895147594ba",
+    "2f67429d45753793",
+    "repeated_calls",
+    "calculate called 3+ times with the same arguments"
+   ],
+   [
+    "1e61ab12d283b14db74735a4e7fd5904",
+    "50386d2eabb7a265",
+    "repeated_calls",
+    "send_email called 3+ times with the same arguments"
+   ],
+   [
+    "1e61ab12d283b14db74735a4e7fd5904",
+    "673823765240f687",
+    "timeout",
+    "search_docs ran 30.0 s (timeout 30 s): TimeoutError: tool call timed out"
+   ],
+   [
+    "1e61ab12d283b14db74735a4e7fd5904",
+    "b5224c423569aa80",
+    "budget_exhaustion",
+    "used 11493 tokens of a 6000 token budget"
+   ],
+   [
+    "1f755a682c06e1ddce398267e3ee0c62",
+    "638e328d2557cd62",
+    "timeout",
+    "get_price ran 30.0 s (timeout 30 s): TimeoutError: tool call timed out"
+   ],
+   [
+    "262f89b8fe2be5b6a2b83430b65e2815",
+    "de8e3b647edd9320",
+    "timeout",
+    "lookup_order ran 30.0 s (timeout 30 s): TimeoutError: tool call timed out"
+   ],
+   [
+    "32d673229e60f374b8f5d4a11516edd1",
+    "ff1b77f7b5d58f18",
+    "timeout",
+    "get_weather ran 30.0 s (timeout 30 s): TimeoutError: tool call timed out"
+   ],
+   [
+    "34634f1b7ea1fff9f82a845c20207bfc",
+    "df76f9585726c5f3",
+    "timeout",
+    "send_email ran 30.0 s (timeout 30 s): TimeoutError: tool call timed out"
+   ],
+   [
+    "34634f1b7ea1fff9f82a845c20207bfc",
+    "ef13b9e001c3cf6d",
+    "budget_exhaustion",
+    "used 8367 tokens of a 6000 token budget"
+   ],
+   [
+    "34634f1b7ea1fff9f82a845c20207bfc",
+    "f2b46bda5235bf1b",
+    "repeated_calls",
+    "search_docs called 3+ times with the same arguments"
+   ],
+   [
+    "382f4b19b5780a4c6e52f56d4a20eb64",
+    "f012aa3c7b0233e3",
+    "timeout",
+    "calculate ran 30.0 s (timeout 30 s): TimeoutError: tool call timed out"
+   ],
+   [
+    "3938feb3baff7c3905679aaa8a0c42f4",
+    "4a96f46a719de0dd",
+    "tool_error_loop",
+    "3+ tool errors in a row on lookup_order: ServiceUnavailable: upstream returned 503"
+   ],
+   [
+    "4465ff7bc8c1ca1187eec4d6c0d6b827",
+    "6300d56d0790a322",
+    "timeout",
+    "calculate ran 30.0 s (timeout 30 s): TimeoutError: tool call timed out"
+   ],
+   [
+    "461e92d77e03e720456d817fb8653350",
+    "2acc85baa34e7563",
+    "repeated_calls",
+    "calculate called 3+ times with the same arguments"
+   ],
+   [
+    "480c3586a14ed1c13adf59445de45989",
+    "00d96436943d9199",
+    "repeated_calls",
+    "calculate called 3+ times with the same arguments"
+   ]
+  ],
+  "only_in_live": []
+ },
+ "stats": {
+  "traces": 0,
+  "with_findings": 0,
+  "findings": 0,
+  "rejected": 0
+ },
+ "serve_log_tail": [
+  "listening on http://127.0.0.1:4318/v1/traces",
+  "scored 0 traces: 0 with findings, 0 findings"
+ ],
+ "collector_log_tail": [
+  "exec /otelcol-contrib: no such file or directory"
+ ]
+}
