@@ -103,7 +103,7 @@ class LiveServer(ThreadingHTTPServer):
         self.out, self.th, self.stats_path, self.max_body = Path(out), th, stats, max_body
         self.asm = Assembler(settle, idle)
         self.lock = threading.Lock()
-        self.scored = self.with_findings = self.findings = self.rejected = 0
+        self.scored = self.with_findings = self.findings = self.rejected = self.spans = 0
         self._halt = threading.Event()
         self._workers: list[threading.Thread] = []
         self._stopped = False
@@ -140,6 +140,18 @@ class LiveServer(ThreadingHTTPServer):
     def ingest(self, spans: list[Span]) -> None:
         with self.lock:
             self.asm.add(spans, time.monotonic())
+            self.spans += len(spans)
+
+    def progress(self) -> dict[str, int]:
+        with self.lock:
+            return {
+                "traces": self.scored,
+                "with_findings": self.with_findings,
+                "findings": self.findings,
+                "rejected": self.rejected,
+                "spans": self.spans,
+                "waiting": len(self.asm._spans),
+            }
 
     def stop(self) -> None:
         """Stop listening, then score every trace that is still waiting."""
@@ -189,9 +201,12 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(code, {"error": why})
 
     def do_GET(self) -> None:  # noqa: N802
-        self._send(200, {"status": "ok"}) if self.path == "/healthz" else self._send(
-            404, {"error": "not found"}
-        )
+        if self.path == "/healthz":
+            self._send(200, {"status": "ok"})
+        elif self.path == "/stats":
+            self._send(200, dict(self.server.progress()))
+        else:
+            self._send(404, {"error": "not found"})
 
     def do_POST(self) -> None:  # noqa: N802
         if self.path != "/v1/traces":

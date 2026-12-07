@@ -221,3 +221,17 @@ def test_cli_serve_refuses_a_public_bind_without_the_flag(tmp_path):
         timeout=20,
     )
     assert r.returncode == 2 and "--allow-public" in r.stderr
+
+
+def test_stats_endpoint_reports_progress(live):
+    srv, _ = live
+    port = srv.server_address[1]
+    _post(port, json.dumps(to_otlp([_bad_trace()])).encode())
+    deadline = time.time() + 5
+    while time.time() < deadline:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/stats", timeout=5) as r:
+            s = json.loads(r.read())
+        if s["traces"] == 1:
+            break
+        time.sleep(0.05)
+    assert s["traces"] == 1 and s["with_findings"] == 1 and s["spans"] > 0 and s["waiting"] == 0
