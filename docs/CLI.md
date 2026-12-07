@@ -106,7 +106,7 @@ draw the labeling sample and write rendered batches (no detector output)
 
 ```text
 usage: tracefault label-prep [-h] --out OUT [--root ROOT] [--record RECORD] [--public PUBLIC]
-                             [--seed SEED] [--chunk CHUNK]
+                             [--seed SEED] [--chunk CHUNK] [--extend]
 
 options:
   -h, --help       show this help message and exit
@@ -116,6 +116,7 @@ options:
   --public PUBLIC
   --seed SEED
   --chunk CHUNK
+  --extend         draw only runs that are not labeled yet and number on from the last case
 ```
 
 ## `tracefault label-merge`
@@ -124,6 +125,7 @@ join labeler A, B and the adjudicator into evals/cases.jsonl
 
 ```text
 usage: tracefault label-merge [-h] [--root ROOT] --a A --b B [--adjudicated ADJUDICATED]
+                              [--extend]
 
 options:
   -h, --help            show this help message and exit
@@ -131,6 +133,7 @@ options:
   --a A
   --b B
   --adjudicated ADJUDICATED
+  --extend              add the labels to evals/cases.jsonl instead of replacing it
 ```
 
 ## `tracefault evalreal`

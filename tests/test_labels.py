@@ -72,3 +72,78 @@ def test_merge_rejects_missing_adjudication(tmp_path):
     s = [{"case_id": "R001", "source": "record", "trace_id": "a"}]
     with pytest.raises(label.InputError):
         label.merge(s, [{"id": "R001", "labels": ["timeout"]}], [{"id": "R001", "labels": []}], [])
+
+
+def test_sample_can_skip_labeled_runs_and_continue_numbering():
+    ids = {"record": [f"r{i}" for i in range(30)], "public": [f"p{i}" for i in range(30)]}
+    first = label.sample(ids, {"record": 10, "public": 10}, seed=3)
+    done = {x["trace_id"] for x in first}
+    more = label.sample(ids, {"record": 5, "public": 5}, seed=9, exclude=done, start=len(first) + 1)
+    assert not done & {x["trace_id"] for x in more}
+    assert [x["case_id"] for x in more] == [f"R{i:03d}" for i in range(21, 31)]
+
+
+def test_sample_extension_fails_when_too_few_unlabeled_runs():
+    import pytest
+
+    ids = {"record": ["a", "b", "c"], "public": ["x"]}
+    with pytest.raises(ValueError):
+        label.sample(ids, {"record": 3, "public": 1}, seed=1, exclude={"a"})
+
+
+def test_extend_adds_cases_and_measures_agreement_on_all_of_them():
+    old = [
+        {
+            "id": "R001",
+            "trace_id": "a",
+            "source": "record",
+            "labels": ["timeout"],
+            "labeler_a": ["timeout"],
+            "labeler_b": ["timeout"],
+            "adjudicated": False,
+        },
+        {
+            "id": "R002",
+            "trace_id": "b",
+            "source": "public",
+            "labels": [],
+            "labeler_a": [],
+            "labeler_b": ["wrong_tool"],
+            "adjudicated": True,
+        },
+    ]
+    new_rows = [{"case_id": "R003", "source": "public", "trace_id": "c"}]
+    new, _ = label.merge(new_rows, [{"id": "R003", "labels": []}], [{"id": "R003", "labels": []}], [])
+    cases, agree = label.extend(old, new)
+    assert [c["id"] for c in cases] == ["R001", "R002", "R003"]
+    assert agree["n"] == 3 and agree["disagreements"] == 1
+    assert agree["table"]["timeout"]["n"] == 3
+
+
+def test_extend_refuses_a_run_that_is_already_labeled():
+    import pytest
+
+    old = [
+        {
+            "id": "R001",
+            "trace_id": "a",
+            "source": "record",
+            "labels": [],
+            "labeler_a": [],
+            "labeler_b": [],
+            "adjudicated": False,
+        }
+    ]
+    dup = [
+        {
+            "id": "R002",
+            "trace_id": "a",
+            "source": "record",
+            "labels": [],
+            "labeler_a": [],
+            "labeler_b": [],
+            "adjudicated": False,
+        }
+    ]
+    with pytest.raises(label.InputError):
+        label.extend(old, dup)

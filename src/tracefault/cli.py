@@ -216,21 +216,34 @@ def _record_traces(root: Path) -> list[Any]:
 
 
 def cmd_label_prep(a: argparse.Namespace) -> int:
-    from . import label, public
+    from . import label, public, realeval
 
     root = Path(a.root)
     rec = {t.trace_id: t for t in _record_traces(root)}
     pub = {t.trace_id: t for t in public.load_sample(root / "data" / "public" / "sample.jsonl.gz")}
+    done: set[str] = set()
+    if a.extend:
+        try:
+            done = {c["trace_id"] for c in realeval.load_cases(root / "evals" / "cases.jsonl")}
+        except InputError as e:
+            print(f"tracefault: error: {clean(e)}", file=sys.stderr)
+            return ERROR
     try:
         rows = label.sample(
-            {"record": list(rec), "public": list(pub)}, {"record": a.record, "public": a.public}, a.seed
+            {"record": list(rec), "public": list(pub)},
+            {"record": a.record, "public": a.public},
+            a.seed,
+            exclude=done,
+            start=len(done) + 1,
         )
     except ValueError as e:
         print(f"tracefault: error: {clean(e)}", file=sys.stderr)
         return ERROR
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    write_json(root / "evals" / "sample.json", {"seed": a.seed, "rows": rows})
+    write_json(
+        root / "evals" / ("sample-ext.json" if a.extend else "sample.json"), {"seed": a.seed, "rows": rows}
+    )
     for i in range(0, len(rows), a.chunk):
         text = "\n".join(
             label.render((rec | pub)[r["trace_id"]], r["case_id"]) for r in rows[i : i + a.chunk]
@@ -250,8 +263,11 @@ def cmd_label_merge(a: argparse.Namespace) -> int:
 
     root = Path(a.root)
     try:
-        sample = json.loads((root / "evals" / "sample.json").read_text())["rows"]
+        name = "sample-ext.json" if a.extend else "sample.json"
+        sample = json.loads((root / "evals" / name).read_text())["rows"]
         cases, agree = label.merge(sample, rows(a.a), rows(a.b), rows(a.adjudicated) if a.adjudicated else [])
+        if a.extend:
+            cases, agree = label.extend(rows(str(root / "evals" / "cases.jsonl")), cases)
     except (InputError, OSError, ValueError, KeyError, AttributeError, TypeError) as e:
         print(f"tracefault: error: {clean(e)}", file=sys.stderr)
         return ERROR
@@ -415,6 +431,11 @@ def parser() -> argparse.ArgumentParser:
     lp.add_argument("--public", type=int, default=80)
     lp.add_argument("--seed", type=int, default=11)
     lp.add_argument("--chunk", type=int, default=40)
+    lp.add_argument(
+        "--extend",
+        action="store_true",
+        help="draw only runs that are not labeled yet and number on from the last case",
+    )
     lp.set_defaults(fn=cmd_label_prep)
 
     lm = sub.add_parser("label-merge", help="join labeler A, B and the adjudicator into evals/cases.jsonl")
@@ -422,6 +443,9 @@ def parser() -> argparse.ArgumentParser:
     lm.add_argument("--a", required=True)
     lm.add_argument("--b", required=True)
     lm.add_argument("--adjudicated")
+    lm.add_argument(
+        "--extend", action="store_true", help="add the labels to evals/cases.jsonl instead of replacing it"
+    )
     lm.set_defaults(fn=cmd_label_merge)
 
     er = sub.add_parser("evalreal", help="score the detectors against the blind labels on real traces")

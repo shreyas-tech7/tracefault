@@ -77,13 +77,24 @@ def render(t: Trace, case_id: str, max_events: int = 30) -> str:
     return "\n".join(lines) + "\n"
 
 
-def sample(ids: dict[str, list[str]], counts: dict[str, int], seed: int) -> list[dict[str, Any]]:
-    """Draw `counts[source]` trace ids from each source with a fixed seed, shuffle, and name them R001..."""
+def sample(
+    ids: dict[str, list[str]],
+    counts: dict[str, int],
+    seed: int,
+    exclude: set[str] | frozenset[str] = frozenset(),
+    start: int = 1,
+) -> list[dict[str, Any]]:
+    """Draw `counts[source]` trace ids from each source with a fixed seed, shuffle, and name them R001...
+
+    `exclude` holds trace ids that are already labeled. `start` is the number of the first new case.
+    """
     rng = random.Random(seed)  # noqa: S311  seeded on purpose, reproducible data
-    picked = [(src, tid) for src, n in counts.items() for tid in rng.sample(sorted(ids[src]), n)]
+    picked = [
+        (src, tid) for src, n in counts.items() for tid in rng.sample(sorted(set(ids[src]) - set(exclude)), n)
+    ]
     rng.shuffle(picked)
     return [
-        {"case_id": f"R{i:03d}", "source": src, "trace_id": tid} for i, (src, tid) in enumerate(picked, 1)
+        {"case_id": f"R{i:03d}", "source": src, "trace_id": tid} for i, (src, tid) in enumerate(picked, start)
     ]
 
 
@@ -131,5 +142,23 @@ def merge(
         "n": len(cases),
         "disagreements": sum(c["adjudicated"] for c in cases),
         "table": kappa_table(sa, sb),
+    }
+    return cases, agree
+
+
+def extend(
+    old: list[dict[str, Any]], new: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Append newly merged cases to the labeled set. Agreement is measured on every case, before adjudication."""
+    seen = {c["trace_id"] for c in old}
+    for c in new:
+        if c["trace_id"] in seen:
+            raise InputError(f"{c['id']}: trace {c['trace_id']} is already labeled")
+        seen.add(c["trace_id"])
+    cases = old + new
+    agree = {
+        "n": len(cases),
+        "disagreements": sum(bool(c["adjudicated"]) for c in cases),
+        "table": kappa_table([set(c["labeler_a"]) for c in cases], [set(c["labeler_b"]) for c in cases]),
     }
     return cases, agree
