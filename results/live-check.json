@@ -1,5 +1,5 @@
 {
- "date": "2026-12-07",
+ "date": "2026-12-11",
  "result": "success",
  "collector": {
   "name": "otelcol-contrib",
@@ -32,15 +32,15 @@
   "scored 300 traces: 53 with findings, 78 findings"
  ],
  "collector_log_tail": [
-  "2026-12-07T23:29:00.880Z\tinfo\tservice@v0.116.0/service.go:164\tSetting up own telemetry...",
-  "2026-12-07T23:29:00.880Z\tinfo\ttelemetry/metrics.go:70\tServing metrics\t{\"address\": \"localhost:8888\", \"metrics level\": \"Normal\"}",
-  "2026-12-07T23:29:00.881Z\tinfo\tservice@v0.116.0/service.go:230\tStarting otelcol-contrib...\t{\"Version\": \"0.116.0\", \"NumCPU\": 4}",
-  "2026-12-07T23:29:00.881Z\tinfo\textensions/extensions.go:39\tStarting extensions...",
-  "2026-12-07T23:29:00.881Z\tinfo\tservice@v0.116.0/service.go:253\tEverything is ready. Begin running and processing data.",
-  "2026-12-07T23:29:01.082Z\tinfo\tfileconsumer/file.go:265\tStarted watching file\t{\"kind\": \"receiver\", \"name\": \"otlpjsonfile\", \"data_type\": \"traces\", \"component\": \"fileconsumer\", \"path\": \"collector-data/traces.jsonl\"}",
-  "2026-12-07T23:29:05.888Z\tinfo\totelcol@v0.116.0/collector.go:328\tReceived signal from OS\t{\"signal\": \"terminated\"}",
-  "2026-12-07T23:29:05.888Z\tinfo\tservice@v0.116.0/service.go:295\tStarting shutdown...",
-  "2026-12-07T23:29:05.888Z\tinfo\textensions/extensions.go:66\tStopping extensions...",
-  "2026-12-07T23:29:05.888Z\tinfo\tservice@v0.116.0/service.go:309\tShutdown complete."
+  "2026-12-11T03:19:10.600Z\tinfo\tservice@v0.116.0/service.go:164\tSetting up own telemetry...",
+  "2026-12-11T03:19:10.601Z\tinfo\ttelemetry/metrics.go:70\tServing metrics\t{\"address\": \"localhost:8888\", \"metrics level\": \"Normal\"}",
+  "2026-12-11T03:19:10.602Z\tinfo\tservice@v0.116.0/service.go:230\tStarting otelcol-contrib...\t{\"Version\": \"0.116.0\", \"NumCPU\": 4}",
+  "2026-12-11T03:19:10.602Z\tinfo\textensions/extensions.go:39\tStarting extensions...",
+  "2026-12-11T03:19:10.602Z\tinfo\tservice@v0.116.0/service.go:253\tEverything is ready. Begin running and processing data.",
+  "2026-12-11T03:19:10.803Z\tinfo\tfileconsumer/file.go:265\tStarted watching file\t{\"kind\": \"receiver\", \"name\": \"otlpjsonfile\", \"data_type\": \"traces\", \"component\": \"fileconsumer\", \"path\": \"collector-data/traces.jsonl\"}",
+  "2026-12-11T03:19:15.672Z\tinfo\totelcol@v0.116.0/collector.go:328\tReceived signal from OS\t{\"signal\": \"terminated\"}",
+  "2026-12-11T03:19:15.672Z\tinfo\tservice@v0.116.0/service.go:295\tStarting shutdown...",
+  "2026-12-11T03:19:15.672Z\tinfo\textensions/extensions.go:66\tStopping extensions...",
+  "2026-12-11T03:19:15.672Z\tinfo\tservice@v0.116.0/service.go:309\tShutdown complete."
  ]
 }
