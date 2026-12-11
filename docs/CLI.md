@@ -24,7 +24,9 @@ options:
   --prices PRICES       JSON file: model name to [input, output] dollars per million tokens
   --thresholds THRESHOLDS
                         JSON file with a thresholds object to override the shipped values
-  --fail-on FAIL_ON     comma separated failure types that set exit code 1 (default: all)
+  --fail-on FAIL_ON     comma separated failure types that set exit code 1 (default: all).
+                        Types: tool_error_loop, repeated_calls, context_overflow, wrong_tool,
+                        timeout, budget_exhaustion, unknown_tool, handoff_drop
   --markdown MARKDOWN   write a Markdown summary (for a GitHub job summary) here
   --baseline BASELINE   JSON file of accepted finding signatures to ignore
   --write-baseline WRITE_BASELINE
