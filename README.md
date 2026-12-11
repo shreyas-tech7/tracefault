@@ -209,6 +209,10 @@ Exit codes:
 | 1 | The scan finished and found at least one failure |
 | 2 | Usage error, a trace file that cannot be read or parsed, or an input with no spans |
 
+![Three real scans: two exit with code 1 on findings and one exits with 0 because of --fail-on](docs/demo-scan.gif)
+
+`scripts/make_demo_gif.py` runs these commands and draws their captured output.
+
 To rebuild every number, see [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
 A results page that opens from disk is in [docs/index.html](docs/index.html). An example scan report is in [docs/report-example.html](docs/report-example.html). A real terminal session is in [docs/DEMO.md](docs/DEMO.md). Terms are defined in [docs/GLOSSARY.md](docs/GLOSSARY.md).
