@@ -6,9 +6,9 @@
 **Status:** v0.2.0. Real-model numbers come from `results/real-eval.json` and `results/record-summary.json`. Scripted numbers come from `results/final-seed2026.json` (2026-12-04, none (rule detectors, synthetic traces), seed 2026).
 <!-- /gen:status -->
 
-![A real terminal session: replay a recorded run offline, then scan it](docs/demo.svg)
+![Three real scans: two exit with code 1 on findings and one exits with 0 because of --fail-on](docs/demo-scan.gif)
 
-The session above is captured output, made by `scripts/make_demo_svg.py`. tracefault reads agent traces and finds the runs that went wrong, and why. It looks for eight failure types, groups the failures by signature and writes a static HTML report. `tracefault scan` exits with code 1 when it finds a failure, so it can gate a CI job. On real traces from small open models and a public dataset the detectors are noisy, and the results section below shows where.
+The session above is captured output, made by `scripts/make_demo_gif.py`. tracefault reads agent traces and finds the runs that went wrong, and why. It looks for eight failure types, groups the failures by signature and writes a static HTML report. `tracefault scan` exits with code 1 when it finds a failure, so it can gate a CI job. On real traces from small open models and a public dataset the detectors are noisy, and the results section below shows where.
 
 ## The problem
 
