@@ -19,7 +19,16 @@ These run offline and rewrite every generated block in the README.
 2. Commit and push. The push changes `record/request.json`, which starts `.github/workflows/record.yml` (it can also be started by hand from the Actions tab).
 3. The workflow plans a matrix of models times shards, records each shard against Ollama on its own runner, then merges the shards and commits `results/record/<run_id>/` with the message `record: <run_id>`.
 4. Fetch and merge the bot commit before you push again: `git fetch origin <branch> && git merge --no-edit FETCH_HEAD`.
-5. Replay it offline: `tracefault record --mode replay --request <request> --model <tag> --cache results/record/<run_id>/cache-<slug>.jsonl.gz --out OUT`.
+5. Replay it offline. One command replays one shard (shard 0 by default), so loop over every shard, once for each model in the request. Then merge the shards.
+
+   ```bash
+   for n in 0 1 2 3 4   # one number for each shard in the request
+   do
+     .venv/bin/tracefault record --mode replay --request <request> --model <tag> --shard $n \
+       --cache results/record/<run_id>/cache-<slug>.jsonl.gz --out OUT/shards
+   done
+   .venv/bin/tracefault record-merge --request <request> --in OUT/shards --out OUT/merged
+   ```
 
 The workflow does not run on fork pull requests, because it spends runner minutes.
 
