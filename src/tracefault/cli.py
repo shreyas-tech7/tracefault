@@ -412,7 +412,11 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--json", help="write findings, clusters and metrics as JSON here")
     s.add_argument("--prices", help="JSON file: model name to [input, output] dollars per million tokens")
     s.add_argument("--thresholds", help="JSON file with a thresholds object to override the shipped values")
-    s.add_argument("--fail-on", help="comma separated failure types that set exit code 1 (default: all)")
+    s.add_argument(
+        "--fail-on",
+        help="comma separated failure types that set exit code 1 (default: all). "
+        f"Types: {', '.join(DETECTORS)}",
+    )
     s.add_argument("--markdown", help="write a Markdown summary (for a GitHub job summary) here")
     s.add_argument("--baseline", help="JSON file of accepted finding signatures to ignore")
     s.add_argument("--write-baseline", help="write the signatures of today's findings here")
