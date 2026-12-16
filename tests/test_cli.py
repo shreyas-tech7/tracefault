@@ -10,6 +10,7 @@ from builders import clean
 
 from tracefault.cli import ERROR, FOUND, OK, main
 from tracefault.convert import to_jsonl
+from tracefault.detect import DETECTORS
 
 EX = Path(__file__).resolve().parents[1] / "examples"
 
@@ -39,6 +40,14 @@ def test_exit_1_on_findings(name, tmp_path, capsys):
 def test_fail_on_limits_the_types(capsys):
     assert main(["scan", str(EX / "simple.jsonl"), "--fail-on", "timeout"]) == OK
     assert main(["scan", str(EX / "simple.jsonl"), "--fail-on", "timeout,tool_error_loop"]) == FOUND
+
+
+def test_scan_help_names_every_failure_type(capsys):
+    """Broken case: the runbook says scan --help lists the --fail-on types, but it did not."""
+    with pytest.raises(SystemExit):
+        main(["scan", "--help"])
+    out = capsys.readouterr().out
+    assert [name for name in DETECTORS if name not in out] == []
 
 
 @pytest.mark.parametrize(
