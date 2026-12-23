@@ -1,11 +1,13 @@
 # Quickstart
 
-You need Python 3.11 or newer. No account, no key and no network after the install.
+You need Python 3.11 or newer and git. No account, no key and no network after the install.
 
 ```bash
-pip install tracefault              # or: git clone the repo and run ./init.sh
-tracefault demo                     # generate 20 traces, scan them, write a report
-tracefault scan my-traces/*.jsonl --html report.html --json findings.json
+git clone https://github.com/shreyas-tech7/tracefault.git
+cd tracefault
+./init.sh                           # venv, install, lint, link check, all tests offline
+.venv/bin/tracefault demo           # generate 20 traces, scan them, write a report
+.venv/bin/tracefault scan my-traces/*.jsonl --html report.html --json findings.json
 echo $?                             # 1 when a failure was found
 ```
 

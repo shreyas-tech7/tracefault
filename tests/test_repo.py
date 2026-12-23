@@ -24,7 +24,7 @@ SECTIONS = [
     "## Scripted harness checks",
     "## Before and after",
     "## Cost per task",
-    "## Run it in 10 minutes",
+    "## Quick Start",
     "## Limits",
     "## Related work",
     "## How this was built",
