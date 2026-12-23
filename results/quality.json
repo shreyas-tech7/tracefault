@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-07",
+  "date": "2026-12-23",
   "v0.1": {
     "tests": 131,
     "coverage_pct": 94,
@@ -8,7 +8,7 @@
     "commit": "411a6f9"
   },
   "v0.2": {
-    "tests": 300,
+    "tests": 304,
     "coverage_pct": 91,
     "mypy_strict": "clean",
     "mutation_score": 0.9444,

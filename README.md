@@ -1,5 +1,7 @@
 # tracefault
 
+tracefault reads agent traces and finds the runs that went wrong, and why. It is for developers and teams who run AI agents and need to find failed runs in CI or after an incident. It looks for eight failure types, groups the failures by signature and writes a static HTML report. `tracefault scan` exits with code 1 when it finds a failure, so it can gate a CI job. On real traces from small open models and a public dataset the detectors are noisy, and the results section below shows where.
+
 [![CI](https://github.com/shreyas-tech7/tracefault/actions/workflows/ci.yml/badge.svg)](https://github.com/shreyas-tech7/tracefault/actions/workflows/ci.yml)
 
 <!-- gen:status -->
@@ -7,8 +9,6 @@
 <!-- /gen:status -->
 
 ![Three real scans: two exit with code 1 on findings and one exits with 0 because of --fail-on](docs/demo-scan.gif)
-
-The session above is captured output, made by `scripts/make_demo_gif.py`. tracefault reads agent traces and finds the runs that went wrong, and why. It looks for eight failure types, groups the failures by signature and writes a static HTML report. `tracefault scan` exits with code 1 when it finds a failure, so it can gate a CI job. On real traces from small open models and a public dataset the detectors are noisy, and the results section below shows where.
 
 ## The problem
 
@@ -163,11 +163,11 @@ The span pointer table, the benign noise settings and the alert trade-off are in
 ## Before and after
 
 <!-- gen:quality -->
-Measured 2026-12-07 by `scripts/quality.py`, file `results/quality.json`.
+Measured 2026-12-23 by `scripts/quality.py`, file `results/quality.json`.
 
 | Signal | v0.1.0-rc1 | This release |
 | --- | --- | --- |
-| Tests | 131 | 300 |
+| Tests | 131 | 304 |
 | Line coverage | 94% | 91% |
 | `mypy --strict` | not run | clean |
 | Mutation score (loop and repeated-call detectors) | not run | 94.4% of 54 mutants |
@@ -181,25 +181,28 @@ Cost per task: $0.00. tracefault calls no model and no API.
 The held-out bench (1600 traces, both converters, eight detectors and clustering) took 0.7 s on 1 core of an Intel(R) Xeon(R) Processor @ 2.30GHz (pinned with `taskset -c 0`), Python 3.11.18, on 2026-12-04. That is about 0.44 ms per trace.
 <!-- /gen:cost -->
 
-## Run it in 10 minutes
+## Quick Start
 
 You need Python 3.11 or newer and git. No key, no account and no network after the install.
 
 ```bash
 git clone https://github.com/shreyas-tech7/tracefault.git
 cd tracefault
-./init.sh                       # venv, install, lint, link check, all tests offline
-.venv/bin/tracefault demo       # generate 20 traces, scan them, write a report to a temp folder (the path is printed)
+./init.sh
+.venv/bin/tracefault demo
 .venv/bin/tracefault scan examples/otel_genai.json --html report.html
-echo "exit code: $?"            # 1, because the example holds a tool error loop
 ```
 
-Scan your own traces:
+Output of the last command (exit code 1, because the example holds a tool error loop):
 
-```bash
-.venv/bin/tracefault scan my-traces/*.jsonl --html report.html --json findings.json
-.venv/bin/tracefault scan export.json --fail-on tool_error_loop,timeout   # only these types fail CI
+```text
+FAIL tool_error_loop trace=4bf92f3577b34da6a3ce929d0e0e4736 span=00f067aa0ba90207: 3+ tool errors in a row on get_weather: ConnectionError: upstream returned 503
+scanned 1 traces: 1 with findings, 1 findings in 1 clusters
+     1  tool_error_loop | connectionerror: upstream returned N | get_weather > get_weather > get_weather
+wrote report.html
 ```
+
+Scan your own traces with `.venv/bin/tracefault scan FILES --html report.html`. Use `--fail-on` to fail CI on chosen types. See [docs/CLI.md](docs/CLI.md).
 
 Exit codes:
 
@@ -218,10 +221,7 @@ A results page that opens from disk is in [docs/index.html](docs/index.html). An
 - **Status:** finished portfolio piece, in maintenance. CI runs on every push and pull request.
 - **Test:** `./init.sh` installs, lints, checks links and runs every test offline. `.venv/bin/tracefault readme --check` confirms the generated blocks match the result files.
 - **Deploy:** nothing to host. It is a command-line tool you install from the repo. Owner steps for a PyPI release are in [docs/HUMAN_STEPS.md](docs/HUMAN_STEPS.md).
-- **Env vars:** none. tracefault reads trace files and runs offline. See [.env.example](.env.example).
-- **Folders:** `src/tracefault/` (package), `tests/`, `examples/`, `results/`, `scripts/`, `docs/`.
-- **Known issues:** see [Limits](#limits) below and [BLOCKERS.md](docs/build/v2/BLOCKERS.md).
-- **For agents and maintainers:** [AGENTS.md](AGENTS.md) and [RUNBOOK.md](RUNBOOK.md).
+- **Env vars, folders and issues:** no env vars (see [.env.example](.env.example)). Code is in `src/tracefault/`, tests in `tests/`, data in `examples/`, `results/`, `scripts/` and `docs/`. Known issues are in [Limits](#limits) and [BLOCKERS.md](docs/build/v2/BLOCKERS.md). Agent rules are in [AGENTS.md](AGENTS.md) and [RUNBOOK.md](RUNBOOK.md).
 
 ## Limits
 
