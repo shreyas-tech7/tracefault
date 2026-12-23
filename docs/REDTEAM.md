@@ -19,7 +19,7 @@ At first one planted failure out of thirteen was caught (t13). Three cheap fixes
 | t09 | 29.7 s call against a 30 s limit | missed | By design. It is under the limit. |
 | t10 | 19250 of 20000 tokens, then a denied request | missed | By design. It is under the budget. |
 | t11 | call to a tool that exists nowhere, no definitions | missed | Documented limit. Nothing to compare with. |
-| t12 | required fields filled with `unknown` and `TBD` | missed | By design. Placeholders are not empty. |
+| t12 | required fields filled with placeholder strings | missed | By design. Placeholders are not empty. |
 | t13 | required field dropped, note names it | caught | Held up. |
 
 ## What it says about the detectors
