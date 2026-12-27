@@ -6,12 +6,15 @@ discussion and one fenced command. The next `user` turn is the command's output.
 
 Mapping, which is this converter's choice and is stated here so it can be argued with:
 - each `ai` turn is one model call (`llm` span);
-- a fenced command is one tool call. The tool name is the command's first word;
+- a fenced command is one tool call. A SWE-agent built-in command (`open`, `goto`, `edit`,
+  `search_dir`, `search_file`, `find_file`, `scroll_up`, `scroll_down`, `create`, `submit`) is
+  named by its first word. Any other command runs in the shell, so the tool is `bash` and the
+  whole command is its arguments;
 - the next `user` turn is the observation. It is an error when it matches `ERROR_TEXT`;
 - the dataset has no timestamps and no token counts. Spans get a synthetic clock and tokens
   are characters divided by 4. Both are marked (`tracefault.timing`, `tracefault.tokens`);
-- the whole SWE-agent command set and common shell tools count as defined and allowed, so
-  `wrong_tool` cannot fire and `unknown_tool` fires on a first word outside that set.
+- the SWE-agent built-in commands and `bash` count as defined and allowed, so `wrong_tool`
+  cannot fire and shell programs such as `curl` or `sudo` are not reported as unknown tools.
 """
 
 from __future__ import annotations
@@ -30,12 +33,12 @@ from .model import AGENT, LLM, TOOL, Span, Trace
 SOURCE = "nebius/SWE-agent-trajectories"
 BASE_TIME = 1_700_000_000.0
 LLM_SECONDS, TOOL_SECONDS = 2.0, 0.5
-KNOWN = [
+SHELL = "bash"
+BUILTIN = [
     "open", "goto", "scroll_up", "scroll_down", "create", "search_dir", "search_file", "find_file",
-    "edit", "submit", "ls", "cd", "cat", "python", "python3", "pip", "git", "grep", "find", "rm", "mv",
-    "cp", "echo", "pwd", "mkdir", "touch", "sed", "head", "tail", "pytest", "rm", "chmod", "which",
-    "diff", "exit", "wc", "tree", "stat", "sort", "awk",
+    "edit", "submit",
 ]  # fmt: skip
+KNOWN = [*BUILTIN, SHELL]
 ERROR_TEXT = re.compile(
     r"command not found|No such file or directory|Traceback \(most recent call last\)|"
     r"introduced new syntax error|Your command ran for more than|Error:|Usage:|"
@@ -96,6 +99,7 @@ def from_row(row: dict[str, Any], index: int) -> Trace:
             cmd = m[-1].strip() if m else ""
             if cmd:
                 first = cmd.split(None, 1)[0] if cmd.split() else ""
+                tool = first if first in BUILTIN else SHELL
                 obs = _text(turns[i + 1]) if i + 1 < len(turns) and turns[i + 1].get("role") == "user" else ""
                 err = obs[:300] if ERROR_TEXT.search(obs) else None
                 attrs: dict[str, Any] = {
@@ -107,8 +111,8 @@ def from_row(row: dict[str, Any], index: int) -> Trace:
                 start = clock
                 clock += TOOL_SECONDS
                 spans.append(
-                    Span(tid, _id(tid, "tool", i)[:16], root_id, TOOL, f"execute_tool {first}", start, clock,
-                         0, 0, err, first, attrs)
+                    Span(tid, _id(tid, "tool", i)[:16], root_id, TOOL, f"execute_tool {tool}", start, clock,
+                         0, 0, err, tool, attrs)
                 )  # fmt: skip
         else:
             seen_chars += len(text) + len(str(t.get("system_prompt") or ""))
