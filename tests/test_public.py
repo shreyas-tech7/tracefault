@@ -34,7 +34,8 @@ def test_turns_become_llm_and_tool_spans():
     tr = public.from_row(row([ai("ls -a"), ("user", "a b c"), ai("open x.py"), ("user", "[File: x.py]")]), 0)
     assert [s.kind for s in tr.spans].count(LLM) == 2
     tools = [s for s in tr.spans if s.kind == TOOL]
-    assert [s.tool_name for s in tools] == ["ls", "open"]
+    assert [s.tool_name for s in tools] == ["bash", "open"]
+    assert tools[0].attrs["gen_ai.tool.call.arguments"] == "ls -a"
     assert tools[1].attrs["gen_ai.tool.call.arguments"] == "open x.py"
     assert all(s.error is None for s in tools)
     assert tr.root.attrs["tracefault.source"] == "nebius/SWE-agent-trajectories"
@@ -106,3 +107,25 @@ def test_resolved_flag_is_kept():
     assert public.from_row(r, 0).root.attrs["tracefault.resolved"] is True
     r["target"] = False
     assert public.from_row(r, 0).root.attrs["tracefault.resolved"] is False
+
+
+def test_shell_commands_are_bash_and_not_unknown_tools():
+    turns = [
+        ai("curl https://example.org"),
+        ("user", "ok"),
+        ai("sudo systemctl status docker"),
+        ("user", "/bin/bash: sudo: command not found"),
+        ai("mkdir.git"),
+        ("user", "/bin/bash: mkdir.git: command not found"),
+        ai("goto 12"),
+        ("user", "[File: x.py]"),
+    ]
+    tr = public.from_row(row(turns), 0)
+    tools = [s for s in tr.spans if s.kind == TOOL]
+    assert [s.tool_name for s in tools] == ["bash", "bash", "bash", "goto"]
+    assert [s.name for s in tools][:3] == ["execute_tool bash"] * 3
+    assert tools[0].attrs["gen_ai.tool.call.arguments"] == "curl https://example.org"
+    assert "unknown_tool" not in {f.type for f in scan(tr)}
+    allowed = tr.root.attrs["tracefault.tools.allowed"]
+    assert public.SHELL in allowed and "curl" not in allowed and "sudo" not in allowed
+    assert {d["name"] for d in tr.root.attrs["gen_ai.tool.definitions"]} == set(allowed)

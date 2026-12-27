@@ -14,18 +14,18 @@ Numbers from `results/final-seed2026.json` (seed 2026, 2026-12-04):
 <!-- /gen:qa -->
 
 <!-- gen:qareal -->
-Real-trace numbers from `results/real-eval.json`, `results/record-summary.json`, `results/label-agreement.json`, `results/embed-compare.json` and `results/mutation.json` (run of 2026-12-07):
+Real-trace numbers from `results/real-eval.json`, `results/record-summary.json`, `results/label-agreement.json`, `results/embed-compare.json` and `results/mutation.json` (run of 2026-12-27):
 
 - record lane, llama3-2-3b: flagged 16/150 = 10.7% (6.7 to 16.6)
 - record lane, qwen2-5-3b: flagged 37/150 = 24.7% (18.5 to 32.1)
 - labelers: any-failure kappa 0.98 on 240 runs, 9 disagreements
 - timeout precision 16/19 = 84.2% (62.4 to 94.5), recall 16/20 = 80.0% (58.4 to 91.9)
 - repeated calls precision 13/47 = 27.7% (16.9 to 41.8)
-- unknown tool precision 0/20 = 0.0% (0.0 to 16.1)
+- unknown tool precision none
 - context overflow recall 0/31 = 0.0% (0.0 to 11.0)
-- clean real runs flagged: 31/180 = 17.2% (12.4 to 23.4)
-- outside check, flagged runs resolved: 12/157 = 7.6% (4.4 to 12.9)
-- outside check, unflagged runs resolved: 43/143 = 30.1% (23.2 to 38.0)
+- clean real runs flagged: 27/180 = 15.0% (10.5 to 20.9)
+- outside check, flagged runs resolved: 11/138 = 8.0% (4.5 to 13.7)
+- outside check, unflagged runs resolved: 44/162 = 27.2% (20.9 to 34.5)
 - clustering at five clusters: embedding 83/119 = 69.7% (61.0 to 77.3), by detector type 96/119 = 80.7% (72.7 to 86.8)
 - mutation score: 51 of 54 mutants killed
 <!-- /gen:qareal -->
@@ -70,13 +70,13 @@ It is the chain of spans that decided when the trace ended. `critical_path` in `
 0 means no findings. 1 means at least one finding. 2 means the input could not be used: a usage error, an unreadable file, bad JSON, or no spans at all. Keeping 2 apart from 1 lets CI tell "the agent failed" from "the export broke". `tests/test_cli.py` checks each code.
 
 **14. What would you build next?**
-Make the rules smarter on real traces. The two fixes I would try first are a tool name that understands shell commands in the public converter, and a `repeated_calls` rule that knows about retries and navigation. Then a human check of a sample of the labels. I would not tune any threshold on the real runs, because they are the evaluation set.
+Make the rules smarter on real traces. The fix I would try first is a `repeated_calls` rule that knows about retries and navigation. Then a human check of a sample of the labels. The public converter now records shell commands as calls to `bash`, so `unknown_tool` no longer raises false alarms on those traces. I would not tune any threshold on the real runs, because they are the evaluation set.
 
 **15. What are the limits of these numbers?**
 Three layers, kept apart in the README. The scripted numbers come from a generator written alongside the rules, so they are an upper bound. The record-lane numbers come from two small 3B models on a CPU running through a fake tool server, so they stress the detectors and say nothing about frontier models. The public lane is 300 runs of one agent family. Labels come from two copies of one model, so their agreement is optimistic.
 
 **16. What did the real-model run show?**
-The numbers block above has them. The same tool server produced very different failures for two models, so a detector that looks fine on one model can look different on another. Timeouts were the one clean win. `repeated_calls` never missed but raised many false alarms, and `unknown_tool` raised only false alarms on the public traces because the converter reads shell commands as tool names.
+The numbers block above has them. The same tool server produced very different failures for two models, so a detector that looks fine on one model can look different on another. Timeouts were the one clean win. `repeated_calls` never missed but raised many false alarms. `unknown_tool` raised only false alarms on the public traces because the converter read shell commands as tool names. The converter now records shell commands as calls to `bash`, so those false alarms are gone and the public lane reports no unknown-tool flags.
 
 **17. How did you check the detectors without checking them against themselves?**
 Gold labels never come from detector output or from the model under test. `label.py` renders each trace with no detector output and no resolved flag. It does show the harness exit status, which I count as a weakness for the context-overflow labels. Two labelers read each run alone. A third settles disagreements. Only then does `realeval.py` score the detectors. A test, `test_labels.py`, fails if a rendered sheet leaks a finding.
