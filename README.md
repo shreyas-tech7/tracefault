@@ -221,7 +221,7 @@ A results page that opens from disk is in [docs/index.html](docs/index.html). An
 - **Status:** finished portfolio piece, in maintenance. CI runs on every push and pull request.
 - **Test:** `./init.sh` installs, lints, checks links and runs every test offline. `.venv/bin/tracefault readme --check` confirms the generated blocks match the result files.
 - **Deploy:** nothing to host. It is a command-line tool you install from the repo. Owner steps for a PyPI release are in [docs/HUMAN_STEPS.md](docs/HUMAN_STEPS.md).
-- **Env vars, folders and issues:** no env vars (see [.env.example](.env.example)). Code is in `src/tracefault/`, tests in `tests/`, data in `examples/`, `results/`, `scripts/` and `docs/`. Known issues are in [Limits](#limits) and [BLOCKERS.md](docs/build/v2/BLOCKERS.md). Agent rules are in [AGENTS.md](AGENTS.md) and [RUNBOOK.md](AGENTS.md).
+- **Env vars, folders and issues:** no env vars (see [.env.example](.env.example)). Code is in `src/tracefault/`, tests in `tests/`, data in `examples/`, `results/`, `scripts/` and `docs/`. Known issues are in [Limits](#limits) and [BLOCKERS.md](docs/build/v2/BLOCKERS.md). Agent rules are in [AGENTS.md](AGENTS.md) and [RUNBOOK.md](RUNBOOK.md).
 
 ## Limits
 
