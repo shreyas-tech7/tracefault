@@ -22,10 +22,10 @@ Real-trace numbers from `results/real-eval.json`, `results/record-summary.json`,
 - timeout precision 16/19 = 84.2% (62.4 to 94.5), recall 16/20 = 80.0% (58.4 to 91.9)
 - repeated calls precision 9/23 = 39.1% (22.2 to 59.2)
 - unknown tool precision none
-- context overflow recall 0/31 = 0.0% (0.0 to 11.0)
+- context overflow recall 31/31 = 100.0% (89.0 to 100.0)
 - clean real runs flagged: 18/180 = 10.0% (6.4 to 15.3)
-- outside check, flagged runs resolved: 8/90 = 8.9% (4.6 to 16.6)
-- outside check, unflagged runs resolved: 47/210 = 22.4% (17.3 to 28.5)
+- outside check, flagged runs resolved: 11/132 = 8.3% (4.7 to 14.3)
+- outside check, unflagged runs resolved: 44/168 = 26.2% (20.1 to 33.3)
 - clustering at five clusters: embedding 83/119 = 69.7% (61.0 to 77.3), by detector type 96/119 = 80.7% (72.7 to 86.8)
 - mutation score: 51 of 54 mutants killed
 <!-- /gen:qareal -->

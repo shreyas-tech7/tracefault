@@ -196,8 +196,9 @@ def real_blocks(root: Path) -> dict[str, str]:
             f"| Not flagged | {_ci(oc['unflagged']['resolved'])} |",
             "",
             f"The dataset reports {oc['exit_context']['runs']} runs that ended by exhausting context. "
-            f"`context_overflow` fired on {oc['exit_context']['detector_fired']} of them, because these traces declare "
-            f"no context limit. Source file `{REAL}`.",
+            f"`context_overflow` fired on {oc['exit_context']['detector_fired']} of them. The public converter "
+            f"declares the documented Llama 3.1 context limit (131072 tokens), and for an `exit_context` run it "
+            f"marks the last model call as a `length` finish at that limit. Source file `{REAL}`.",
         ]
     )
 

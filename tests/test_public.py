@@ -144,6 +144,33 @@ def test_navigation_repeats_do_not_fire_repeated_calls():
     assert "repeated_calls" not in {f.type for f in scan(tr)}
 
 
+def test_llama_models_declare_their_documented_context_limit():
+    for model in ("swe-agent-llama-8b", "swe-agent-llama-70b", "swe-agent-llama-405b"):
+        tr = public.from_row(row([ai("ls"), ("user", "x")], model=model), 0)
+        assert tr.root.attrs["tracefault.context_limit"] == 131072
+    unknown = public.from_row(row([ai("ls"), ("user", "x")], model="another-model"), 0)
+    assert "tracefault.context_limit" not in unknown.root.attrs
+
+
+def test_exit_context_run_fires_context_overflow():
+    """Broken case: exit_context runs declared no limit, so context_overflow never fired."""
+    turns = [ai("ls"), ("user", "x"), ai("ls"), ("user", "x")]
+    tr = public.from_row(row(turns, exit_status="exit_context", model="swe-agent-llama-70b"), 0)
+    last = tr.llms()[-1]
+    assert last.attrs["gen_ai.response.finish_reasons"] == ["length"]
+    assert last.input_tokens == tr.root.attrs["tracefault.context_limit"] == 131072
+    assert "context_overflow" in {f.type for f in scan(tr)}
+
+
+def test_submitted_run_declares_limit_but_does_not_fire_context_overflow():
+    tr = public.from_row(
+        row([ai("ls"), ("user", "x")], exit_status="submitted", model="swe-agent-llama-70b"), 0
+    )
+    assert tr.root.attrs["tracefault.context_limit"] == 131072
+    assert tr.llms()[-1].attrs["gen_ai.response.finish_reasons"] == ["stop"]
+    assert "context_overflow" not in {f.type for f in scan(tr)}
+
+
 def test_retry_after_an_edit_does_not_fire_repeated_calls():
     """Broken case: re-running a test after an edit counted as a stuck loop."""
     turns = [
