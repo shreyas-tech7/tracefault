@@ -21,14 +21,14 @@ Two labelers read 240 real runs (120 recorded, 120 public) without seeing any de
 | --- | --- | --- | --- |
 | tool error loop | 7/28 = 25.0% (12.7 to 43.4) | 7/15 = 46.7% (24.8 to 69.9) | 0.82 |
 | identical repeated calls | 9/23 = 39.1% (22.2 to 59.2) | 9/13 = 69.2% (42.4 to 87.3) | 0.91 |
-| context overflow | none | 0/31 = 0.0% (0.0 to 11.0) | 1.00 |
+| context overflow | 31/31 = 100.0% (89.0 to 100.0) | 31/31 = 100.0% (89.0 to 100.0) | 1.00 |
 | wrong tool for the task | none | none | n/a |
 | timeout | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | 1.00 |
 | budget exhaustion | 0/5 = 0.0% (0.0 to 43.4) | none | n/a |
 | call to a tool that does not exist | none | none | 0.00 |
 | handoff drops a required field | none | none | n/a |
 
-Clean runs flagged by any detector, all lanes: 18/180 = 10.0% (6.4 to 15.3). By lane: recorded 0/98 = 0.0% (0.0 to 3.8), public 18/82 = 22.0% (14.4 to 32.1). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 40/60 = 66.7% (54.1 to 77.3).
+Clean runs flagged by any detector, all lanes: 18/180 = 10.0% (6.4 to 15.3). By lane: recorded 0/98 = 0.0% (0.0 to 3.8), public 18/82 = 22.0% (14.4 to 32.1). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 56/60 = 93.3% (84.1 to 97.4).
 
 Tuning each detector's thresholds on half of the labels and scoring the other half (two folds, pooled) changed these detectors: tool error loop (precision 25% to 24%, recall 47% to 33%) and identical repeated calls (precision 39% to 60%, recall 69% to 69%). The rest did not change. Full table with intervals and the chosen thresholds: [results page](#tuned-on-half-scored-on-the-other-half).
 
@@ -40,7 +40,7 @@ Tuned on half, scored on the other half (two folds, split seed 5, pooled so that
 | --- | --- | --- | --- | --- | --- | --- |
 | tool error loop | 15 | 7/28 = 25.0% (12.7 to 43.4) | 7/15 = 46.7% (24.8 to 69.9) | 5/21 = 23.8% (10.6 to 45.1) | 5/15 = 33.3% (15.2 to 58.3) | min_errors 5 / min_errors 3 |
 | identical repeated calls | 13 | 9/23 = 39.1% (22.2 to 59.2) | 9/13 = 69.2% (42.4 to 87.3) | 9/15 = 60.0% (35.7 to 80.2) | 9/13 = 69.2% (42.4 to 87.3) | min_repeats 4 / min_repeats 4 |
-| context overflow | 31 | none | 0/31 = 0.0% (0.0 to 11.0) | none | 0/31 = 0.0% (0.0 to 11.0) | drop_ratio 0.6, near_ratio 0.85 / drop_ratio 0.6, near_ratio 0.85 |
+| context overflow | 31 | 31/31 = 100.0% (89.0 to 100.0) | 31/31 = 100.0% (89.0 to 100.0) | 31/31 = 100.0% (89.0 to 100.0) | 31/31 = 100.0% (89.0 to 100.0) | drop_ratio 0.6, near_ratio 0.85 / drop_ratio 0.6, near_ratio 0.85 |
 | wrong tool for the task | 0 | none | none | none | none | min_offtask 2 / min_offtask 2 |
 | timeout | 20 | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | ratio 1.0 / ratio 1.0 |
 | budget exhaustion | 0 | 0/5 = 0.0% (0.0 to 43.4) | none | 0/5 = 0.0% (0.0 to 43.4) | none | ratio 1.0 / ratio 1.0 |
@@ -53,10 +53,10 @@ The public dataset (300 agent runs) records whether each run resolved its task. 
 
 | Group | Runs that resolved the task |
 | --- | --- |
-| Flagged by tracefault | 8/90 = 8.9% (4.6 to 16.6) |
-| Not flagged | 47/210 = 22.4% (17.3 to 28.5) |
+| Flagged by tracefault | 11/132 = 8.3% (4.7 to 14.3) |
+| Not flagged | 44/168 = 26.2% (20.1 to 33.3) |
 
-The dataset reports 85 runs that ended by exhausting context. `context_overflow` fired on 0 of them, because these traces declare no context limit. Source file `results/real-eval.json`.
+The dataset reports 85 runs that ended by exhausting context. `context_overflow` fired on 85 of them. The public converter declares the documented Llama 3.1 context limit (131072 tokens), and for an `exit_context` run it marks the last model call as a `length` finish at that limit. Source file `results/real-eval.json`.
 
 ## Grouping failures
 
