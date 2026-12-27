@@ -18,8 +18,15 @@ Mapping, which is this converter's choice and is stated here so it can be argued
 - the read-only built-ins (`open`, `goto`, `scroll_up`, `scroll_down`, `search_dir`,
   `search_file`, `find_file`) are listed in `tracefault.tools.read_only`, so repeating them is
   not reported as a stuck loop by `repeated_calls`;
-- the state-changing built-ins (`edit`, `create`, `submit`) are listed in
-  `tracefault.tools.state_changing`, so a command repeated after an edit counts as a retry.
+- the context limit comes from the model family and is recorded in `tracefault.context_limit`
+  on the root span. The dataset holds Llama 3.1 models (8B, 70B, 405B). Meta's Llama 3.1
+  model card lists a 128k token context for all three sizes
+  (https://huggingface.co/meta-llama/Llama-3.1-70B), and the published configs set
+  `max_position_embeddings` to 131072, which is the number used here;
+- a run whose `exit_status` contains `exit_context` ended with the context full. The converter
+  marks its last model call with finish reason `length` and sets that call's input tokens to
+  the context limit, so `context_overflow` can fire without inventing token counts from the
+  truncated sample text.
 """
 
 from __future__ import annotations
@@ -54,6 +61,19 @@ ERROR_TEXT = re.compile(
 )
 TIMEOUT_TEXT = re.compile(r"Your command ran for more than|timed out", re.I)
 FENCE = re.compile(r"```[^\n]*\n(.*?)```", re.S)
+EXIT_CONTEXT = "exit_context"
+# Documented context window per model family. Llama 3.1 8B, 70B and 405B are listed at
+# 128k tokens in Meta's model card, and the published configs use 131072 positions.
+CONTEXT_LIMITS = {"llama": 131072}
+
+
+def context_limit(model: object) -> int | None:
+    """The documented context limit for a model name, or None when the family is unknown."""
+    name = str(model).lower()
+    for family, limit in CONTEXT_LIMITS.items():
+        if family in name:
+            return limit
+    return None
 
 
 def _id(*parts: Any) -> str:
@@ -124,24 +144,32 @@ def from_row(row: dict[str, Any], index: int) -> Trace:
         else:
             seen_chars += len(text) + len(str(t.get("system_prompt") or ""))
         i += 1
+    exit_status = str(row.get("exit_status", ""))[:40]
+    limit = context_limit(row.get("model_name"))
+    llms = [s for s in spans if s.kind == LLM]
+    if limit is not None and EXIT_CONTEXT in exit_status and llms:
+        llms[-1].attrs["gen_ai.response.finish_reasons"] = ["length"]
+        llms[-1].input_tokens = limit
+    root_attrs: dict[str, Any] = {
+        "gen_ai.agent.name": "swe-agent",
+        "gen_ai.request.model": str(row.get("model_name", "")),
+        "gen_ai.tool.definitions": [{"type": "function", "name": k} for k in dict.fromkeys(KNOWN)],
+        "tracefault.tools.allowed": list(dict.fromkeys(KNOWN)),
+        "tracefault.tools.read_only": list(READ_ONLY),
+        "tracefault.tools.state_changing": list(STATE_CHANGING),
+        "tracefault.source": SOURCE,
+        "tracefault.exit_status": exit_status,
+        "tracefault.timing": "synthetic",
+        "tracefault.tokens": "estimated_chars_div_4",
+        "tracefault.turns": n,
+        "tracefault.resolved": bool(row.get("target")),
+        "tracefault.prompt": _issue(turns),
+    }
+    if limit is not None:
+        root_attrs["tracefault.context_limit"] = limit
     root = Span(
         tid, root_id, None, AGENT, f"invoke_agent {row.get('instance_id', 'unknown')}"[:200], BASE_TIME, clock,
-        0, 0, None, None,
-        {
-            "gen_ai.agent.name": "swe-agent",
-            "gen_ai.request.model": str(row.get("model_name", "")),
-            "gen_ai.tool.definitions": [{"type": "function", "name": k} for k in dict.fromkeys(KNOWN)],
-            "tracefault.tools.allowed": list(dict.fromkeys(KNOWN)),
-            "tracefault.tools.read_only": list(READ_ONLY),
-            "tracefault.tools.state_changing": list(STATE_CHANGING),
-            "tracefault.source": SOURCE,
-            "tracefault.exit_status": str(row.get("exit_status", ""))[:40],
-            "tracefault.timing": "synthetic",
-            "tracefault.tokens": "estimated_chars_div_4",
-            "tracefault.turns": n,
-            "tracefault.resolved": bool(row.get("target")),
-            "tracefault.prompt": _issue(turns),
-        },
+        0, 0, None, None, root_attrs,
     )  # fmt: skip
     return Trace(tid, [root, *spans])
 
