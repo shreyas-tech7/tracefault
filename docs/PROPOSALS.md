@@ -6,7 +6,8 @@ Done in v0.2.0 and removed from this list: embedding clustering (measured, no me
 
 Done after v0.2.0 and removed from this list: shell-aware tool names in the public converter. Built-in SWE-agent commands keep their name and shell commands are recorded as calls to `bash`, so `curl` and `sudo` no longer look like unknown tools.
 
-- **A retry- and navigation-aware `repeated_calls` (issue).** The rule never missed on real runs but only 12 of 29 flags were right. Scrolling and re-running tests are normal. Try a rule that ignores tools on an allow list, or needs no state change between calls.
+Done after v0.2.0 and removed from this list: a retry- and navigation-aware `repeated_calls`. Calls to tools in `tracefault.tools.read_only` are ignored, and a successful call to a tool in `tracefault.tools.state_changing` clears the repeat counts of other tools. The public converter marks the SWE-agent read and navigation built-ins as read-only and `edit`, `create` and `submit` as state-changing.
+
 - **A human check of a label sample (issue).** Both labelers were the same model. Two people reading 40 runs would show how optimistic the agreement is.
 - **Declare a context limit for public traces (good first issue).** `context_overflow` found none of the runs the dataset marks as `exit_context`, because those traces declare no limit. A documented default per model family would let it fire.
 - **Budget arithmetic in the labeling sheet (issue).** Show labelers the summed tokens so `budget_exhaustion` labels match what the detector computes.

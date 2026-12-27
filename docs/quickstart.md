@@ -36,4 +36,4 @@ The action writes a markdown summary to the job page. See `action.yml` for the i
 
 ## What your traces need
 
-Spans in OTLP JSON or JSON Lines with the `gen_ai.*` attributes. Add `tracefault.context_limit`, `tracefault.budget_tokens`, `tracefault.timeout_s` and `tracefault.tools.allowed` to the root span so the matching detectors can fire. See [Design](DESIGN.md).
+Spans in OTLP JSON or JSON Lines with the `gen_ai.*` attributes. Add `tracefault.context_limit`, `tracefault.budget_tokens`, `tracefault.timeout_s`, `tracefault.tools.allowed`, `tracefault.tools.read_only` and `tracefault.tools.state_changing` to the root span so the matching detectors can fire. See [Design](DESIGN.md).

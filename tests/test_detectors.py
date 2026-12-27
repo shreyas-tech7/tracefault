@@ -4,7 +4,7 @@ The boundary tests show the stated threshold."""
 import json
 
 import pytest
-from builders import TID, B, clean
+from builders import CONF, TID, B, clean
 
 from tracefault.detect import DEFAULTS, DETECTORS, scan
 from tracefault.generate import FAULTS, generate
@@ -227,6 +227,8 @@ KEYS = [
     "tracefault.budget_tokens",
     "tracefault.timeout_s",
     "tracefault.tools.allowed",
+    "tracefault.tools.read_only",
+    "tracefault.tools.state_changing",
     "gen_ai.tool.definitions",
     "tracefault.handoff.required",
     "tracefault.handoff.payload",
@@ -276,3 +278,38 @@ def test_repeated_calls_skips_an_error_and_keeps_counting():
     for _ in range(3):
         b.tool("get_weather", args='{"id": 1}')
     assert [f.type for f in scan(b.build()) if f.type == "repeated_calls"] == ["repeated_calls"]
+
+
+def test_repeated_calls_ignores_read_only_tools():
+    """Broken case: scrolling the same way three times is navigation, not a stuck loop."""
+    b = B(conf={**CONF, "tracefault.tools.read_only": ["scroll_down"]})
+    for _ in range(3):
+        b.llm().tool("scroll_down", args="")
+    assert DETECTORS["repeated_calls"](b.build(), TH) == []
+
+
+def test_repeated_calls_still_fires_for_other_tools_when_a_read_only_list_is_given():
+    b = B(conf={**CONF, "tracefault.tools.read_only": ["scroll_down"]})
+    for _ in range(3):
+        b.llm().tool("get_weather", args='{"id": 1}')
+    assert fired(b.build(), "repeated_calls")
+
+
+def test_repeated_calls_resets_on_a_state_changing_tool():
+    """Broken case: re-running a command after an edit is a retry, not a stuck loop."""
+    conf = {**CONF, "tracefault.tools.state_changing": ["geocode"]}
+    b = B(conf=conf)
+    b.tool("get_weather", args='{"id": 1}').tool("get_weather", args='{"id": 1}')
+    b.tool("geocode", args='{"city": "Austin"}')
+    b.tool("get_weather", args='{"id": 1}')
+    assert DETECTORS["repeated_calls"](b.build(), TH) == []
+
+
+def test_repeated_calls_keeps_counting_across_other_tools_in_a_stuck_cycle():
+    """Broken case: a stuck loop that cycles through tools must still fire."""
+    conf = {**CONF, "tracefault.tools.state_changing": ["geocode"]}
+    b = B(conf=conf)
+    b.tool("get_weather", args='{"id": 1}').tool("check_status", args='{"job": 1}')
+    b.tool("get_weather", args='{"id": 1}').tool("check_status", args='{"job": 1}')
+    b.tool("get_weather", args='{"id": 1}')
+    assert fired(b.build(), "repeated_calls")
