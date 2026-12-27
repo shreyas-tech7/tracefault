@@ -71,7 +71,7 @@ Two lanes, kept apart. The **record lane** is tasks run by real models through a
 ### How well do the detectors agree with careful readers?
 
 <!-- gen:labels -->
-Two labelers read 240 real runs (120 recorded, 120 public) without seeing any detector output, then an adjudicator settled the 9 runs they disagreed on. Any-failure kappa 0.98, exact label-set agreement 96.2%. Both labelers are the same model, so their errors are correlated and the agreement is optimistic. Labelers saw each run's harness exit status (for public runs this includes `exit_context`) but never the dataset's resolved flag. Labels are in `evals/cases.jsonl`, results in `results/real-eval.json`, agreement in `results/label-agreement.json`. Run of 2026-12-07.
+Two labelers read 240 real runs (120 recorded, 120 public) without seeing any detector output, then an adjudicator settled the 9 runs they disagreed on. Any-failure kappa 0.98, exact label-set agreement 96.2%. Both labelers are the same model, so their errors are correlated and the agreement is optimistic. Labelers saw each run's harness exit status (for public runs this includes `exit_context`) but never the dataset's resolved flag. Labels are in `evals/cases.jsonl`, results in `results/real-eval.json`, agreement in `results/label-agreement.json`. Run of 2026-12-27.
 
 | Detector | Precision vs blind labels | Recall vs blind labels | Label agreement (kappa) |
 | --- | --- | --- | --- |
@@ -81,10 +81,10 @@ Two labelers read 240 real runs (120 recorded, 120 public) without seeing any de
 | wrong tool for the task | none | none | n/a |
 | timeout | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | 1.00 |
 | budget exhaustion | 0/5 = 0.0% (0.0 to 43.4) | none | n/a |
-| call to a tool that does not exist | 0/20 = 0.0% (0.0 to 16.1) | none | 0.00 |
+| call to a tool that does not exist | none | none | 0.00 |
 | handoff drops a required field | none | none | n/a |
 
-Clean runs flagged by any detector, all lanes: 31/180 = 17.2% (12.4 to 23.4). By lane: recorded 0/98 = 0.0% (0.0 to 3.8), public 31/82 = 37.8% (28.1 to 48.6). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 54/60 = 90.0% (79.9 to 95.3).
+Clean runs flagged by any detector, all lanes: 27/180 = 15.0% (10.5 to 20.9). By lane: recorded 0/98 = 0.0% (0.0 to 3.8), public 27/82 = 32.9% (23.7 to 43.7). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 52/60 = 86.7% (75.8 to 93.1).
 
 Tuning each detector's thresholds on half of the labels and scoring the other half (two folds, pooled) changed these detectors: tool error loop (precision 25% to 24%, recall 47% to 33%) and identical repeated calls (precision 28% to 64%, recall 100% to 69%). The rest did not change. Full table with intervals and the chosen thresholds: [results page](docs/results.md).
 <!-- /gen:labels -->
@@ -104,13 +104,13 @@ The public dataset (300 agent runs) records whether each run resolved its task. 
 
 | Group | Runs that resolved the task |
 | --- | --- |
-| Flagged by tracefault | 12/157 = 7.6% (4.4 to 12.9) |
-| Not flagged | 43/143 = 30.1% (23.2 to 38.0) |
+| Flagged by tracefault | 11/138 = 8.0% (4.5 to 13.7) |
+| Not flagged | 44/162 = 27.2% (20.9 to 34.5) |
 
 The dataset reports 85 runs that ended by exhausting context. `context_overflow` fired on 0 of them, because these traces declare no context limit. Source file `results/real-eval.json`.
 <!-- /gen:outside -->
 
-Flagged runs resolve far less often. This is an association, not proof that each flag is right. Long runs trip more detectors and also resolve less often, and the noisy detectors (repeated calls, tool error loop, unknown tool) supply many of the flags.
+Flagged runs resolve far less often. This is an association, not proof that each flag is right. Long runs trip more detectors and also resolve less often, and the noisy detectors (repeated calls, tool error loop) supply many of the flags.
 
 ### Grouping failures
 
@@ -221,7 +221,7 @@ A results page that opens from disk is in [docs/index.html](docs/index.html). An
 - **Status:** finished portfolio piece, in maintenance. CI runs on every push and pull request.
 - **Test:** `./init.sh` installs, lints, checks links and runs every test offline. `.venv/bin/tracefault readme --check` confirms the generated blocks match the result files.
 - **Deploy:** nothing to host. It is a command-line tool you install from the repo. Owner steps for a PyPI release are in [docs/HUMAN_STEPS.md](docs/HUMAN_STEPS.md).
-- **Env vars, folders and issues:** no env vars (see [.env.example](.env.example)). Code is in `src/tracefault/`, tests in `tests/`, data in `examples/`, `results/`, `scripts/` and `docs/`. Known issues are in [Limits](#limits) and [BLOCKERS.md](docs/build/v2/BLOCKERS.md). Agent rules are in [AGENTS.md](AGENTS.md) and [RUNBOOK.md](RUNBOOK.md).
+- **Env vars, folders and issues:** no env vars (see [.env.example](.env.example)). Code is in `src/tracefault/`, tests in `tests/`, data in `examples/`, `results/`, `scripts/` and `docs/`. Known issues are in [Limits](#limits) and [BLOCKERS.md](docs/build/v2/BLOCKERS.md). Agent rules are in [AGENTS.md](AGENTS.md) and [RUNBOOK.md](AGENTS.md).
 
 ## Limits
 
