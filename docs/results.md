@@ -9,13 +9,13 @@ Run `r3-persistent-2026-12-04` of 2026-12-04. Lane: real models on a CPU in GitH
 | Model tag | Traces | Flagged by any detector, 95% CI | Types that fired |
 | --- | --- | --- | --- |
 | llama3-2-3b | 150 | 16/150 = 10.7% (6.7 to 16.6) | timeout 13, tool_error_loop 3 |
-| qwen2-5-3b | 150 | 37/150 = 24.7% (18.5 to 32.1) | budget_exhaustion 10, repeated_calls 20, timeout 28, tool_error_loop 4 |
+| qwen2-5-3b | 150 | 37/150 = 24.7% (18.5 to 32.5) | budget_exhaustion 10, repeated_calls 20, timeout 28, tool_error_loop 4 |
 
 File `results/record-summary.json`. Every trace replays span for span from the committed cache, offline.
 
 ## Agreement with blind labels
 
-Two labelers read 240 real runs (120 recorded, 120 public) without seeing any detector output, then an adjudicator settled the 9 runs they disagreed on. Any-failure kappa 0.98, exact label-set agreement 96.2%. Both labelers are the same model, so their errors are correlated and the agreement is optimistic. Labelers saw each run's harness exit status (for public runs this includes `exit_context`) but never the dataset's resolved flag. Labels are in `evals/cases.jsonl`, results in `results/real-eval.json`, agreement in `results/label-agreement.json`. Run of 2026-12-07.
+Two labelers read 240 real runs (120 recorded, 120 public) without seeing any detector output, then an adjudicator settled the 9 runs they disagreed on. Any-failure kappa 0.98, exact label-set agreement 96.2%. Both labelers are the same model, so their errors are correlated and the agreement is optimistic. Labelers saw each run's harness exit status (for public runs this includes `exit_context`) but never the dataset's resolved flag. Labels are in `evals/cases.jsonl`, results in `results/real-eval.json`, agreement in `results/label-agreement.json`. Run of 2026-12-27.
 
 | Detector | Precision vs blind labels | Recall vs blind labels | Label agreement (kappa) |
 | --- | --- | --- | --- |
@@ -25,10 +25,10 @@ Two labelers read 240 real runs (120 recorded, 120 public) without seeing any de
 | wrong tool for the task | none | none | n/a |
 | timeout | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | 1.00 |
 | budget exhaustion | 0/5 = 0.0% (0.0 to 43.4) | none | n/a |
-| call to a tool that does not exist | 0/20 = 0.0% (0.0 to 16.1) | none | 0.00 |
+| call to a tool that does not exist | none | none | 0.00 |
 | handoff drops a required field | none | none | n/a |
 
-Clean runs flagged by any detector, all lanes: 31/180 = 17.2% (12.4 to 23.4). By lane: recorded 0/98 = 0.0% (0.0 to 3.8), public 31/82 = 37.8% (28.1 to 48.6). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 54/60 = 90.0% (79.9 to 95.3).
+Clean runs flagged by any detector, all lanes: 27/180 = 15.0% (10.5 to 20.9). By lane: recorded 0/98 = 0.0% (0.0 to 3.8), public 27/82 = 32.9% (23.7 to 43.7). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 52/60 = 86.7% (75.8 to 93.1).
 
 Tuning each detector's thresholds on half of the labels and scoring the other half (two folds, pooled) changed these detectors: tool error loop (precision 25% to 24%, recall 47% to 33%) and identical repeated calls (precision 28% to 64%, recall 100% to 69%). The rest did not change. Full table with intervals and the chosen thresholds: [results page](#tuned-on-half-scored-on-the-other-half).
 
@@ -39,12 +39,12 @@ Tuned on half, scored on the other half (two folds, split seed 5, pooled so that
 | Detector | Labeled positives | Default: precision | Default: recall | Tuned: precision | Tuned: recall | Thresholds chosen, fold 1 / fold 2 |
 | --- | --- | --- | --- | --- | --- | --- |
 | tool error loop | 15 | 7/28 = 25.0% (12.7 to 43.4) | 7/15 = 46.7% (24.8 to 69.9) | 5/21 = 23.8% (10.6 to 45.1) | 5/15 = 33.3% (15.2 to 58.3) | min_errors 5 / min_errors 3 |
-| identical repeated calls | 13 | 13/47 = 27.7% (16.9 to 41.8) | 13/13 = 100.0% (77.2 to 100.0) | 9/14 = 64.3% (38.8 to 83.7) | 9/13 = 69.2% (42.4 to 87.3) | min_repeats 8 / min_repeats 6 |
+| identical repeated calls | 13 | 13/47 = 27.7% (16.9 to 47.2) | 13/13 = 100.0% (77.2 to 100.0) | 9/14 = 64.3% (38.8 to 83.7) | 9/13 = 69.2% (42.4 to 87.3) | min_repeats 8 / min_repeats 6 |
 | context overflow | 31 | none | 0/31 = 0.0% (0.0 to 11.0) | none | 0/31 = 0.0% (0.0 to 11.0) | drop_ratio 0.6, near_ratio 0.85 / drop_ratio 0.6, near_ratio 0.85 |
 | wrong tool for the task | 0 | none | none | none | none | min_offtask 2 / min_offtask 2 |
 | timeout | 20 | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | ratio 1.0 / ratio 1.0 |
 | budget exhaustion | 0 | 0/5 = 0.0% (0.0 to 43.4) | none | 0/5 = 0.0% (0.0 to 43.4) | none | ratio 1.0 / ratio 1.0 |
-| call to a tool that does not exist | 0 | 0/20 = 0.0% (0.0 to 16.1) | none | 0/20 = 0.0% (0.0 to 16.1) | none | none / none |
+| call to a tool that does not exist | 0 | none | none | none | none | none / none |
 | handoff drops a required field | 0 | none | none | none | none | none / none |
 
 ## Outside check
@@ -53,8 +53,8 @@ The public dataset (300 agent runs) records whether each run resolved its task. 
 
 | Group | Runs that resolved the task |
 | --- | --- |
-| Flagged by tracefault | 12/157 = 7.6% (4.4 to 12.9) |
-| Not flagged | 43/143 = 30.1% (23.2 to 38.0) |
+| Flagged by tracefault | 11/138 = 8.0% (4.5 to 13.7) |
+| Not flagged | 44/162 = 27.2% (20.9 to 34.5) |
 
 The dataset reports 85 runs that ended by exhausting context. `context_overflow` fired on 0 of them, because these traces declare no context limit. Source file `results/real-eval.json`.
 
