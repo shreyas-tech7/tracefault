@@ -20,7 +20,7 @@ Every stage takes plain data and returns plain data, so each one tests alone. Th
 
 Each detector is a function from a trace and a threshold table to findings. A finding names the span that shows the failure, so a reader can jump to it. The rules are written down next to the code and in the README table.
 
-- Settings the OTel GenAI conventions do not define (context limit, token budget, timeout, allowed tools) are tracefault attributes on the root span. When one is missing, a detector falls back to error text or skips the trace.
+- Settings the OTel GenAI conventions do not define (context limit, token budget, timeout, allowed tools, read-only tools, state-changing tools) are tracefault attributes on the root span. When one is missing, a detector falls back to error text or skips the trace.
 - Thresholds are tuned on one scripted seed and checked on other seeds. They were not tuned on any real trace.
 - The `repeated_calls` and `tool_error_loop` rules are the two with mutation tests, because they carry the most counting logic.
 

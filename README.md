@@ -47,7 +47,7 @@ The detectors and their thresholds:
 | `handoff_drop` | one required field missing, null or empty in the handoff payload | fixed (one event) |
 <!-- /gen:rules -->
 
-Limits come from the root span. The GenAI conventions define no limit attributes, so tracefault uses its own: `tracefault.context_limit`, `tracefault.budget_tokens`, `tracefault.timeout_s`, `tracefault.tools.allowed`, plus `tracefault.handoff.required` and `tracefault.handoff.payload` on a handoff span (kind `other` in the JSONL format). The list of tools that exist comes from the convention's `gen_ai.tool.definitions`. When a trace leaves a limit out, its detector falls back to the error text or skips. See [examples/otel_genai.json](examples/otel_genai.json).
+Limits come from the root span. The GenAI conventions define no limit attributes, so tracefault uses its own: `tracefault.context_limit`, `tracefault.budget_tokens`, `tracefault.timeout_s`, `tracefault.tools.allowed`, `tracefault.tools.read_only`, `tracefault.tools.state_changing`, plus `tracefault.handoff.required` and `tracefault.handoff.payload` on a handoff span (kind `other` in the JSONL format). The list of tools that exist comes from the convention's `gen_ai.tool.definitions`. When a trace leaves a limit out, its detector falls back to the error text or skips. See [examples/otel_genai.json](examples/otel_genai.json).
 
 <!-- gen:otel -->
 Field names are pinned to: open-telemetry/semantic-conventions-genai main branch, docs/gen-ai/gen-ai-spans.md and gen-ai-agent-spans.md fetched 2026-11-21 (core conventions v1.45.0 links). Status: Development.
@@ -76,7 +76,7 @@ Two labelers read 240 real runs (120 recorded, 120 public) without seeing any de
 | Detector | Precision vs blind labels | Recall vs blind labels | Label agreement (kappa) |
 | --- | --- | --- | --- |
 | tool error loop | 7/28 = 25.0% (12.7 to 43.4) | 7/15 = 46.7% (24.8 to 69.9) | 0.82 |
-| identical repeated calls | 13/47 = 27.7% (16.9 to 41.8) | 13/13 = 100.0% (77.2 to 100.0) | 0.91 |
+| identical repeated calls | 9/23 = 39.1% (22.2 to 59.2) | 9/13 = 69.2% (42.4 to 87.3) | 0.91 |
 | context overflow | none | 0/31 = 0.0% (0.0 to 11.0) | 1.00 |
 | wrong tool for the task | none | none | n/a |
 | timeout | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | 1.00 |
@@ -84,16 +84,16 @@ Two labelers read 240 real runs (120 recorded, 120 public) without seeing any de
 | call to a tool that does not exist | none | none | 0.00 |
 | handoff drops a required field | none | none | n/a |
 
-Clean runs flagged by any detector, all lanes: 27/180 = 15.0% (10.5 to 20.9). By lane: recorded 0/98 = 0.0% (0.0 to 3.8), public 27/82 = 32.9% (23.7 to 43.7). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 52/60 = 86.7% (75.8 to 93.1).
+Clean runs flagged by any detector, all lanes: 18/180 = 10.0% (6.4 to 15.3). By lane: recorded 0/98 = 0.0% (0.0 to 3.8), public 18/82 = 22.0% (14.4 to 32.1). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 40/60 = 66.7% (54.1 to 77.3).
 
-Tuning each detector's thresholds on half of the labels and scoring the other half (two folds, pooled) changed these detectors: tool error loop (precision 25% to 24%, recall 47% to 33%) and identical repeated calls (precision 28% to 64%, recall 100% to 69%). The rest did not change. Full table with intervals and the chosen thresholds: [results page](docs/results.md).
+Tuning each detector's thresholds on half of the labels and scoring the other half (two folds, pooled) changed these detectors: tool error loop (precision 25% to 24%, recall 47% to 33%) and identical repeated calls (precision 39% to 60%, recall 69% to 69%). The rest did not change. Full table with intervals and the chosen thresholds: [results page](docs/results.md).
 <!-- /gen:labels -->
 
 On real traces the detectors raise far more false alarms than the scripted checks below show, and the clean-run line above is the number to compare.
 
 ### Why the numbers differ, with three example traces
 
-- **`repeated_calls` false alarms on public runs.** Run R017 scrolls the same file view three times with identical arguments. That is normal navigation for that agent and the run resolved its task. The rule cannot tell polling from being stuck.
+- **`repeated_calls` still flags repeated shell commands on public runs.** Read-only built-ins such as scrolling and searching are now ignored, and an edit resets the counts of other tools. Run R061 still fires because it runs `ls -F sqlglot/dialects` six times through `bash`, which the converter cannot mark as read-only.
 - **`context_overflow` misses.** Run R004 ended with the dataset's own `exit_context` status, which the labelers could see, so they marked it. The trace declares no context limit, so the detector, which needs a limit or a `length` finish, stayed quiet. Add `tracefault.context_limit` to the root span and it can fire.
 - **`budget_exhaustion` "false alarms" on recorded runs.** Run R088 used 11,951 input and output tokens against a 6,000 token budget, and the detector said so. The labelers did not add tokens across calls, so they did not mark it. The labels are kept as they were. Whether re-sent input tokens should count toward a budget is a definition choice, and the other three flags were not checked one by one.
 
@@ -104,8 +104,8 @@ The public dataset (300 agent runs) records whether each run resolved its task. 
 
 | Group | Runs that resolved the task |
 | --- | --- |
-| Flagged by tracefault | 11/138 = 8.0% (4.5 to 13.7) |
-| Not flagged | 44/162 = 27.2% (20.9 to 34.5) |
+| Flagged by tracefault | 8/90 = 8.9% (4.6 to 16.6) |
+| Not flagged | 47/210 = 22.4% (17.3 to 28.5) |
 
 The dataset reports 85 runs that ended by exhausting context. `context_overflow` fired on 0 of them, because these traces declare no context limit. Source file `results/real-eval.json`.
 <!-- /gen:outside -->

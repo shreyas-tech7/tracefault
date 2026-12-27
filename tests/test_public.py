@@ -129,3 +129,36 @@ def test_shell_commands_are_bash_and_not_unknown_tools():
     allowed = tr.root.attrs["tracefault.tools.allowed"]
     assert public.SHELL in allowed and "curl" not in allowed and "sudo" not in allowed
     assert {d["name"] for d in tr.root.attrs["gen_ai.tool.definitions"]} == set(allowed)
+
+
+def test_navigation_repeats_do_not_fire_repeated_calls():
+    """Broken case: scrolling the same file view three times counted as a stuck loop."""
+    turns = []
+    for _ in range(3):
+        turns += [ai("scroll_down"), ("user", "ok")]
+    tr = public.from_row(row(turns), 0)
+    read_only = tr.root.attrs["tracefault.tools.read_only"]
+    assert "scroll_down" in read_only and "edit" not in read_only and "bash" not in read_only
+    state_changing = tr.root.attrs["tracefault.tools.state_changing"]
+    assert set(state_changing) == {"edit", "create", "submit"}
+    assert "repeated_calls" not in {f.type for f in scan(tr)}
+
+
+def test_retry_after_an_edit_does_not_fire_repeated_calls():
+    """Broken case: re-running a test after an edit counted as a stuck loop."""
+    turns = [
+        ai("edit 1:1\nx = 1\nend_of_edit"),
+        ("user", "[File: a.py]"),
+        ai("pytest tests/test_a.py"),
+        ("user", "1 passed"),
+        ai("edit 1:1\nx = 2\nend_of_edit"),
+        ("user", "[File: a.py]"),
+        ai("pytest tests/test_a.py"),
+        ("user", "1 passed"),
+        ai("edit 1:1\nx = 3\nend_of_edit"),
+        ("user", "[File: a.py]"),
+        ai("pytest tests/test_a.py"),
+        ("user", "1 passed"),
+    ]
+    tr = public.from_row(row(turns), 0)
+    assert "repeated_calls" not in {f.type for f in scan(tr)}
