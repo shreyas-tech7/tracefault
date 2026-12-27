@@ -9,7 +9,7 @@ Run `r3-persistent-2026-12-04` of 2026-12-04. Lane: real models on a CPU in GitH
 | Model tag | Traces | Flagged by any detector, 95% CI | Types that fired |
 | --- | --- | --- | --- |
 | llama3-2-3b | 150 | 16/150 = 10.7% (6.7 to 16.6) | timeout 13, tool_error_loop 3 |
-| qwen2-5-3b | 150 | 37/150 = 24.7% (18.5 to 32.5) | budget_exhaustion 10, repeated_calls 20, timeout 28, tool_error_loop 4 |
+| qwen2-5-3b | 150 | 37/150 = 24.7% (18.5 to 32.1) | budget_exhaustion 10, repeated_calls 20, timeout 28, tool_error_loop 4 |
 
 File `results/record-summary.json`. Every trace replays span for span from the committed cache, offline.
 
@@ -39,7 +39,7 @@ Tuned on half, scored on the other half (two folds, split seed 5, pooled so that
 | Detector | Labeled positives | Default: precision | Default: recall | Tuned: precision | Tuned: recall | Thresholds chosen, fold 1 / fold 2 |
 | --- | --- | --- | --- | --- | --- | --- |
 | tool error loop | 15 | 7/28 = 25.0% (12.7 to 43.4) | 7/15 = 46.7% (24.8 to 69.9) | 5/21 = 23.8% (10.6 to 45.1) | 5/15 = 33.3% (15.2 to 58.3) | min_errors 5 / min_errors 3 |
-| identical repeated calls | 13 | 13/47 = 27.7% (16.9 to 47.2) | 13/13 = 100.0% (77.2 to 100.0) | 9/14 = 64.3% (38.8 to 83.7) | 9/13 = 69.2% (42.4 to 87.3) | min_repeats 8 / min_repeats 6 |
+| identical repeated calls | 13 | 13/47 = 27.7% (16.9 to 41.8) | 13/13 = 100.0% (77.2 to 100.0) | 9/14 = 64.3% (38.8 to 83.7) | 9/13 = 69.2% (42.4 to 87.3) | min_repeats 8 / min_repeats 6 |
 | context overflow | 31 | none | 0/31 = 0.0% (0.0 to 11.0) | none | 0/31 = 0.0% (0.0 to 11.0) | drop_ratio 0.6, near_ratio 0.85 / drop_ratio 0.6, near_ratio 0.85 |
 | wrong tool for the task | 0 | none | none | none | none | min_offtask 2 / min_offtask 2 |
 | timeout | 20 | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | ratio 1.0 / ratio 1.0 |
