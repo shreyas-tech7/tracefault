@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Public converter: SWE-agent built-in commands keep their tool name and shell commands are recorded as calls to `bash`, so `curl`, `sudo` and other shell programs no longer count as unknown tools (issue #5).
+
 ## v0.2.0 (2026-12-07)
 
 - Real-model lane: tasks run by two small open models on a GitHub Actions CPU runner, recorded to a gzipped cache and replayed offline, byte for byte (`tracefault record`, `record-merge`).
