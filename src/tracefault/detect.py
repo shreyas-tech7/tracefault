@@ -6,8 +6,9 @@ loop. Thresholds ship in `thresholds.json`, tuned on one seed by `tracefault tun
 Trace settings come from the root span. They are tracefault's own attributes, because
 the GenAI conventions do not define limits:
 `tracefault.context_limit`, `tracefault.budget_tokens`, `tracefault.timeout_s`,
-`tracefault.tools.allowed` and, per handoff span, `tracefault.handoff.required` with
-`tracefault.handoff.payload`. Available tools come from `gen_ai.tool.definitions`.
+`tracefault.tools.allowed`, `tracefault.tools.read_only`, `tracefault.tools.state_changing`
+and, per handoff span, `tracefault.handoff.required` with `tracefault.handoff.payload`.
+Available tools come from `gen_ai.tool.definitions`.
 When a setting is missing, a detector falls back to the error text or skips.
 """
 
@@ -116,15 +117,31 @@ def _canonical(args: Any) -> str:
         return str(args)
 
 
+def _tool_list(t: Trace, key: str) -> set[str]:
+    raw = t.conf(key)
+    return {x for x in raw if isinstance(x, str)} if isinstance(raw, list) else set()
+
+
 def repeated_calls(t: Trace, th: dict[str, Any]) -> list[Finding]:
     """Fires when one tool gets the same arguments `min_repeats` or more times and
-    every one of those calls succeeds (the agent is stuck, not retrying)."""
+    every one of those calls succeeds (the agent is stuck, not retrying). Tools listed in
+    `tracefault.tools.read_only` are ignored, because repeating navigation or read calls
+    changes nothing. A successful call to a tool in `tracefault.tools.state_changing`
+    clears the counts of other tools, so re-running a command after an edit is a retry."""
     k = int(th["repeated_calls.min_repeats"])
+    read_only = _tool_list(t, "tracefault.tools.read_only")
+    state_changing = _tool_list(t, "tracefault.tools.state_changing")
     seen: Counter[tuple[str, str]] = Counter()
     for s in t.tools():
         if s.error:
             continue
-        key = (s.tool_name or s.name, _canonical(s.attrs.get("gen_ai.tool.call.arguments", "")))
+        name = s.tool_name or s.name
+        if name in read_only:
+            continue
+        key = (name, _canonical(s.attrs.get("gen_ai.tool.call.arguments", "")))
+        if name in state_changing:
+            for other in [x for x in seen if x != key]:
+                del seen[other]
         seen[key] += 1
         if seen[key] == k:
             return [

@@ -14,7 +14,12 @@ Mapping, which is this converter's choice and is stated here so it can be argued
 - the dataset has no timestamps and no token counts. Spans get a synthetic clock and tokens
   are characters divided by 4. Both are marked (`tracefault.timing`, `tracefault.tokens`);
 - the SWE-agent built-in commands and `bash` count as defined and allowed, so `wrong_tool`
-  cannot fire and shell programs such as `curl` or `sudo` are not reported as unknown tools.
+  cannot fire and shell programs such as `curl` or `sudo` are not reported as unknown tools;
+- the read-only built-ins (`open`, `goto`, `scroll_up`, `scroll_down`, `search_dir`,
+  `search_file`, `find_file`) are listed in `tracefault.tools.read_only`, so repeating them is
+  not reported as a stuck loop by `repeated_calls`;
+- the state-changing built-ins (`edit`, `create`, `submit`) are listed in
+  `tracefault.tools.state_changing`, so a command repeated after an edit counts as a retry.
 """
 
 from __future__ import annotations
@@ -39,6 +44,8 @@ BUILTIN = [
     "edit", "submit",
 ]  # fmt: skip
 KNOWN = [*BUILTIN, SHELL]
+STATE_CHANGING = ["edit", "create", "submit"]
+READ_ONLY = [n for n in BUILTIN if n not in STATE_CHANGING]
 ERROR_TEXT = re.compile(
     r"command not found|No such file or directory|Traceback \(most recent call last\)|"
     r"introduced new syntax error|Your command ran for more than|Error:|Usage:|"
@@ -125,6 +132,8 @@ def from_row(row: dict[str, Any], index: int) -> Trace:
             "gen_ai.request.model": str(row.get("model_name", "")),
             "gen_ai.tool.definitions": [{"type": "function", "name": k} for k in dict.fromkeys(KNOWN)],
             "tracefault.tools.allowed": list(dict.fromkeys(KNOWN)),
+            "tracefault.tools.read_only": list(READ_ONLY),
+            "tracefault.tools.state_changing": list(STATE_CHANGING),
             "tracefault.source": SOURCE,
             "tracefault.exit_status": str(row.get("exit_status", ""))[:40],
             "tracefault.timing": "synthetic",
