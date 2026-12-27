@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Public converter: SWE-agent built-in commands keep their tool name and shell commands are recorded as calls to `bash`, so `curl`, `sudo` and other shell programs no longer count as unknown tools (issue #5).
+- Public converter: traces declare the documented Llama 3.1 context limit as `tracefault.context_limit`, and an `exit_context` run marks its last model call as a `length` finish at that limit, so `context_overflow` fires on those runs (issue #8).
 
 ## v0.2.0 (2026-12-07)
 

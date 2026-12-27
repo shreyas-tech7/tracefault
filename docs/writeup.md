@@ -30,14 +30,14 @@ Against those labels, the picture is mixed, and [the table is in the results fil
 - **[repeated_calls](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json)** never missed (12 of 12) but only 12 of 29 flags were right. Agents scroll and re-run tests on purpose, and the rule cannot tell that from being stuck.
 - **[tool_error_loop](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json)** was right on 4 of 19 flags and found 4 of 7 loops.
 - **[unknown_tool](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json)** was wrong on all 12 flags. The public traces record shell commands, and the converter reads the first word as a tool name, so `curl` and `sudo` look like tools that do not exist.
-- **[context_overflow](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json)** found 0 of 24 runs the labelers marked. Those traces declare no context limit, and the rule needs one. The labelers leaned on the harness exit status, so this miss is real but the labels were not independent of that field.
+- **[context_overflow](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json)** found all 31 runs the labelers marked. The public converter now declares the documented Llama 3.1 context limit and marks the last model call of an `exit_context` run as a `length` finish at that limit. The labelers leaned on the same harness exit status, so this match is not independent of that field.
 - **[budget_exhaustion](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json)** raised 4 flags the labelers did not. The detector sums tokens across calls and the labelers did not. We checked one of the four, which is a plain case of the sum passing the budget, and kept the labels as they were.
 
 The clean-run false alarm rate depends on the lane. [None of 68 clean recorded runs were flagged, and 16 of 52 clean public runs were](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json), against [6 of 400 on the scripted benchmark](https://github.com/shreyas-tech7/tracefault/blob/main/results/final-seed2026.json). The public lane shows how much the scripted number flatters the rules.
 
 ## An outside check
 
-The dataset's resolved flag was never shown to the labelers or the detectors. Among runs tracefault flagged, [12 of 157 resolved (7.6%). Among runs it did not flag, 43 of 143 did (30.1%)](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json). The intervals do not overlap. We read that as an association and nothing stronger. Long runs trip more detectors and also resolve less often, and some of the flags come from the noisy detectors above.
+The dataset's resolved flag was never shown to the labelers or the detectors. Among runs tracefault flagged, [11 of 132 resolved (8.3%). Among runs it did not flag, 44 of 168 did (26.2%)](https://github.com/shreyas-tech7/tracefault/blob/main/results/real-eval.json). The intervals do not overlap. We read that as an association and nothing stronger. Long runs trip more detectors and also resolve less often, and some of the flags come from the noisy detectors above.
 
 ## Does a model help with grouping?
 
