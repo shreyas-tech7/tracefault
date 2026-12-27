@@ -20,7 +20,7 @@ Two labelers read 240 real runs (120 recorded, 120 public) without seeing any de
 | Detector | Precision vs blind labels | Recall vs blind labels | Label agreement (kappa) |
 | --- | --- | --- | --- |
 | tool error loop | 7/28 = 25.0% (12.7 to 43.4) | 7/15 = 46.7% (24.8 to 69.9) | 0.82 |
-| identical repeated calls | 13/47 = 27.7% (16.9 to 41.8) | 13/13 = 100.0% (77.2 to 100.0) | 0.91 |
+| identical repeated calls | 9/23 = 39.1% (22.2 to 59.2) | 9/13 = 69.2% (42.4 to 87.3) | 0.91 |
 | context overflow | none | 0/31 = 0.0% (0.0 to 11.0) | 1.00 |
 | wrong tool for the task | none | none | n/a |
 | timeout | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | 1.00 |
@@ -28,9 +28,9 @@ Two labelers read 240 real runs (120 recorded, 120 public) without seeing any de
 | call to a tool that does not exist | none | none | 0.00 |
 | handoff drops a required field | none | none | n/a |
 
-Clean runs flagged by any detector, all lanes: 27/180 = 15.0% (10.5 to 20.9). By lane: recorded 0/98 = 0.0% (0.0 to 3.8), public 27/82 = 32.9% (23.7 to 43.7). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 52/60 = 86.7% (75.8 to 93.1).
+Clean runs flagged by any detector, all lanes: 18/180 = 10.0% (6.4 to 15.3). By lane: recorded 0/98 = 0.0% (0.0 to 3.8), public 18/82 = 22.0% (14.4 to 32.1). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 40/60 = 66.7% (54.1 to 77.3).
 
-Tuning each detector's thresholds on half of the labels and scoring the other half (two folds, pooled) changed these detectors: tool error loop (precision 25% to 24%, recall 47% to 33%) and identical repeated calls (precision 28% to 64%, recall 100% to 69%). The rest did not change. Full table with intervals and the chosen thresholds: [results page](#tuned-on-half-scored-on-the-other-half).
+Tuning each detector's thresholds on half of the labels and scoring the other half (two folds, pooled) changed these detectors: tool error loop (precision 25% to 24%, recall 47% to 33%) and identical repeated calls (precision 39% to 60%, recall 69% to 69%). The rest did not change. Full table with intervals and the chosen thresholds: [results page](#tuned-on-half-scored-on-the-other-half).
 
 ## Tuned on half, scored on the other half
 
@@ -39,7 +39,7 @@ Tuned on half, scored on the other half (two folds, split seed 5, pooled so that
 | Detector | Labeled positives | Default: precision | Default: recall | Tuned: precision | Tuned: recall | Thresholds chosen, fold 1 / fold 2 |
 | --- | --- | --- | --- | --- | --- | --- |
 | tool error loop | 15 | 7/28 = 25.0% (12.7 to 43.4) | 7/15 = 46.7% (24.8 to 69.9) | 5/21 = 23.8% (10.6 to 45.1) | 5/15 = 33.3% (15.2 to 58.3) | min_errors 5 / min_errors 3 |
-| identical repeated calls | 13 | 13/47 = 27.7% (16.9 to 41.8) | 13/13 = 100.0% (77.2 to 100.0) | 9/14 = 64.3% (38.8 to 83.7) | 9/13 = 69.2% (42.4 to 87.3) | min_repeats 8 / min_repeats 6 |
+| identical repeated calls | 13 | 9/23 = 39.1% (22.2 to 59.2) | 9/13 = 69.2% (42.4 to 87.3) | 9/15 = 60.0% (35.7 to 80.2) | 9/13 = 69.2% (42.4 to 87.3) | min_repeats 4 / min_repeats 4 |
 | context overflow | 31 | none | 0/31 = 0.0% (0.0 to 11.0) | none | 0/31 = 0.0% (0.0 to 11.0) | drop_ratio 0.6, near_ratio 0.85 / drop_ratio 0.6, near_ratio 0.85 |
 | wrong tool for the task | 0 | none | none | none | none | min_offtask 2 / min_offtask 2 |
 | timeout | 20 | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | ratio 1.0 / ratio 1.0 |
@@ -53,8 +53,8 @@ The public dataset (300 agent runs) records whether each run resolved its task. 
 
 | Group | Runs that resolved the task |
 | --- | --- |
-| Flagged by tracefault | 11/138 = 8.0% (4.5 to 13.7) |
-| Not flagged | 44/162 = 27.2% (20.9 to 34.5) |
+| Flagged by tracefault | 8/90 = 8.9% (4.6 to 16.6) |
+| Not flagged | 47/210 = 22.4% (17.3 to 28.5) |
 
 The dataset reports 85 runs that ended by exhausting context. `context_overflow` fired on 0 of them, because these traces declare no context limit. Source file `results/real-eval.json`.
 
