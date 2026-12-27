@@ -77,14 +77,14 @@ Two labelers read 240 real runs (120 recorded, 120 public) without seeing any de
 | --- | --- | --- | --- |
 | tool error loop | 7/28 = 25.0% (12.7 to 43.4) | 7/15 = 46.7% (24.8 to 69.9) | 0.82 |
 | identical repeated calls | 9/23 = 39.1% (22.2 to 59.2) | 9/13 = 69.2% (42.4 to 87.3) | 0.91 |
-| context overflow | none | 0/31 = 0.0% (0.0 to 11.0) | 1.00 |
+| context overflow | 31/31 = 100.0% (89.0 to 100.0) | 31/31 = 100.0% (89.0 to 100.0) | 1.00 |
 | wrong tool for the task | none | none | n/a |
 | timeout | 16/19 = 84.2% (62.4 to 94.5) | 16/20 = 80.0% (58.4 to 91.9) | 1.00 |
 | budget exhaustion | 0/5 = 0.0% (0.0 to 43.4) | none | n/a |
 | call to a tool that does not exist | none | none | 0.00 |
 | handoff drops a required field | none | none | n/a |
 
-Clean runs flagged by any detector, all lanes: 18/180 = 10.0% (6.4 to 15.3). By lane: recorded 0/98 = 0.0% (0.0 to 3.8), public 18/82 = 22.0% (14.4 to 32.1). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 40/60 = 66.7% (54.1 to 77.3).
+Clean runs flagged by any detector, all lanes: 18/180 = 10.0% (6.4 to 15.3). By lane: recorded 0/98 = 0.0% (0.0 to 3.8), public 18/82 = 22.0% (14.4 to 32.1). The all-lane figure depends on the sample mix, so read the lanes separately. Failing runs flagged: 56/60 = 93.3% (84.1 to 97.4).
 
 Tuning each detector's thresholds on half of the labels and scoring the other half (two folds, pooled) changed these detectors: tool error loop (precision 25% to 24%, recall 47% to 33%) and identical repeated calls (precision 39% to 60%, recall 69% to 69%). The rest did not change. Full table with intervals and the chosen thresholds: [results page](docs/results.md).
 <!-- /gen:labels -->
@@ -94,7 +94,7 @@ On real traces the detectors raise far more false alarms than the scripted check
 ### Why the numbers differ, with three example traces
 
 - **`repeated_calls` still flags repeated shell commands on public runs.** Read-only built-ins such as scrolling and searching are now ignored, and an edit resets the counts of other tools. Run R061 still fires because it runs `ls -F sqlglot/dialects` six times through `bash`, which the converter cannot mark as read-only.
-- **`context_overflow` misses.** Run R004 ended with the dataset's own `exit_context` status, which the labelers could see, so they marked it. The trace declares no context limit, so the detector, which needs a limit or a `length` finish, stayed quiet. Add `tracefault.context_limit` to the root span and it can fire.
+- **`context_overflow` now catches `exit_context` runs.** The public converter declares the documented Llama 3.1 context limit (131072 tokens). For a run whose harness exit status says `exit_context`, it marks the last model call as a `length` finish at that limit, so the detector fires. The labelers saw the same exit status, so this match is not independent of the labels.
 - **`budget_exhaustion` "false alarms" on recorded runs.** Run R088 used 11,951 input and output tokens against a 6,000 token budget, and the detector said so. The labelers did not add tokens across calls, so they did not mark it. The labels are kept as they were. Whether re-sent input tokens should count toward a budget is a definition choice, and the other three flags were not checked one by one.
 
 ### Outside check: do flagged runs fail more often?
@@ -104,10 +104,10 @@ The public dataset (300 agent runs) records whether each run resolved its task. 
 
 | Group | Runs that resolved the task |
 | --- | --- |
-| Flagged by tracefault | 8/90 = 8.9% (4.6 to 16.6) |
-| Not flagged | 47/210 = 22.4% (17.3 to 28.5) |
+| Flagged by tracefault | 11/132 = 8.3% (4.7 to 14.3) |
+| Not flagged | 44/168 = 26.2% (20.1 to 33.3) |
 
-The dataset reports 85 runs that ended by exhausting context. `context_overflow` fired on 0 of them, because these traces declare no context limit. Source file `results/real-eval.json`.
+The dataset reports 85 runs that ended by exhausting context. `context_overflow` fired on 85 of them. The public converter declares the documented Llama 3.1 context limit (131072 tokens), and for an `exit_context` run it marks the last model call as a `length` finish at that limit. Source file `results/real-eval.json`.
 <!-- /gen:outside -->
 
 Flagged runs resolve far less often. This is an association, not proof that each flag is right. Long runs trip more detectors and also resolve less often, and the noisy detectors (repeated calls, tool error loop) supply many of the flags.
